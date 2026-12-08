@@ -324,7 +324,6 @@
           <option value="1.5">1.5 oz</option>
           <option value="2">2 oz</option>
           <option value="3">3 oz</option>
-          <option value="4">4 oz</option>
         </select>
       </label>
       <div id="foil-summary" class="subtle" aria-live="polite">
@@ -479,11 +478,10 @@
       password: "QWE123qwe",
       foilLimits: {
         0.5: [0.449, 0.741],
-        1: [0.98, 1.185],
+        1: [0.98, 1.485],
         1.5: [1.62, 1.98],
         2: [2.193, 2.971],
-        3: [3.412, 3.938],
-        4: [4.462, 5.59]
+        3: [3.412, 3.938]
       },
       pp: {
         mi10: { minMultiplier: 0.9, maxMultiplier: 1.1 },
@@ -503,7 +501,7 @@
           { minMm: 0.786, grade1: 0.1, grade2: 0.075 },
           { minMm: 1.04, grade1: 0.13, grade2: 0.075 },
           { minMm: 1.675, grade1: 0.18, grade2: 0.1 },
-          { minMm: 2.566, grade1: 0.23, grade2: 0.13 }
+          { minMm: 2.565, grade1: 0.23, grade2: 0.13 }
         ],
         fallbackAboveMm: 3.579,
         defaults: { grade1: 0.3, grade2: 0.15 }
@@ -786,6 +784,15 @@
           coreTolerance: { ...cloneData(defaultConfig.coreTolerance), ...(parsed.coreTolerance || {}) }
         };
         if (config.password === "QWE123qw") config.password = defaultConfig.password;
+        // Settings saved before the factory standard sheet was applied: replace only values still equal to the old defaults.
+        const sameRange = (range, min, max) => Array.isArray(range) && range[0] === min && range[1] === max;
+        if (sameRange(config.foilLimits[1], 0.98, 1.185)) config.foilLimits[1] = [0.98, 1.485];
+        if (sameRange(config.foilLimits[4], 4.462, 5.59)) delete config.foilLimits[4];
+        if (Array.isArray(config.coreTolerance.rows)) {
+          config.coreTolerance.rows.forEach((row) => {
+            if (row.minMm === 2.566 && row.grade1 === 0.23 && row.grade2 === 0.13) row.minMm = 2.565;
+          });
+        }
         if (!Array.isArray(config.coreTolerance.rows) && Array.isArray(parsed.coreTolerance?.grade1)) {
           const legacy = parsed.coreTolerance;
           const minMm = legacy.lowerBounds || defaultConfig.coreTolerance.rows.map((row) => row.minMm);
