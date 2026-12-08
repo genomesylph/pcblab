@@ -1,0 +1,2407 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PCB Layer Thickness Checker</title>
+  <style>
+    :root {
+      color-scheme: light;
+      font-family: "Segoe UI", Tahoma, sans-serif;
+      color: #172b4d;
+      background: #fff;
+      --blue: #1769aa;
+      --blue-dark: #124b7a;
+      --blue-border: #b8cfe3;
+      --blue-soft: #eaf3fa;
+      font-synthesis: none;
+    }
+
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+
+    body { margin: 0; padding: 10px 12px 18px; }
+
+    main { width: min(1040px, 100%); margin: 0 auto; }
+
+    h1 { margin: 0; color: var(--blue-dark); font-size: clamp(1.3rem, 2.5vw, 1.65rem); }
+    h2 { color: var(--blue-dark); }
+    .page-header { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+    .header-actions { display: flex; align-items: center; gap: 6px; }
+    .language-button {
+      min-height: 32px;
+      padding: 5px 10px;
+      border: 1px solid var(--blue-border);
+      border-radius: 3px;
+      background: #fff;
+      color: var(--blue-dark);
+      font: inherit;
+      font-size: .82rem;
+      cursor: pointer;
+    }
+    .language-button:hover { background: var(--blue-soft); }
+    .clear-button {
+      min-height: 32px;
+      padding: 5px 10px;
+      border: 1px solid var(--blue);
+      border-radius: 3px;
+      background: var(--blue);
+      color: #fff;
+      font: inherit;
+      font-size: .82rem;
+      cursor: pointer;
+    }
+    .clear-button:hover { background: var(--blue-dark); }
+
+    .admin-button {
+      min-height: 32px;
+      padding: 5px 10px;
+      border: 1px solid var(--blue-border);
+      border-radius: 3px;
+      background: #fff;
+      color: var(--blue-dark);
+      font: inherit;
+      font-size: .82rem;
+      cursor: pointer;
+    }
+    .admin-button:hover { background: var(--blue-soft); }
+
+    .panel {
+      margin: 7px 0;
+      padding: 8px 10px;
+      border: 1px solid var(--blue-border);
+      border-radius: 3px;
+      background: #fff;
+      border-top: 2px solid var(--blue);
+    }
+
+    .settings {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: 8px;
+      align-items: end;
+    }
+
+    h2 { margin: 0 0 6px; font-size: 1rem; }
+
+    label { display: block; font-size: .82rem; font-weight: 650; }
+    .foil-same-option { display: flex; align-items: center; gap: 7px; min-height: 34px; }
+    .foil-same-option input { width: auto; min-height: auto; margin: 0; accent-color: var(--blue); }
+
+    input, select {
+      width: 100%;
+      min-height: 34px;
+      margin-top: 4px;
+      padding: 6px 8px;
+      border: 1px solid var(--blue-border);
+      border-radius: 3px;
+      background: #fff;
+      color: inherit;
+      font: inherit;
+      font-size: .88rem;
+    }
+
+    input:focus, select:focus {
+      outline: 3px solid #2563eb30;
+      border-color: var(--blue);
+    }
+
+    .hint, .subtle { color: #687386; font-size: .78rem; line-height: 1.4; }
+    .hint { margin: 7px 0 0; }
+    .field-error { min-height: 1em; margin-top: 3px; color: #991b1b; font-size: .72rem; }
+
+    .table-wrap { overflow-x: auto; }
+
+    table { width: 100%; border-collapse: collapse; min-width: 680px; }
+
+    th, td {
+      padding: 3px 6px;
+      border-bottom: 1px solid #dce8f7;
+      text-align: left;
+      vertical-align: middle;
+    }
+
+    th { color: var(--blue-dark); background: var(--blue-soft); font-size: .76rem; font-weight: 700; }
+    td input { min-width: 78px; margin: 0; }
+    td input { min-height: 28px; padding: 3px 6px; font-size: .82rem; }
+    tbody tr:last-child td { border-bottom: 0; }
+
+    .layer-name { font-weight: 700; white-space: nowrap; font-size: .84rem; }
+    tr.layer-copper td { background: #ead2c1; }
+    tr.layer-pp td { background: #dceedd; }
+    tr.layer-core td { background: #fff0ad; }
+    .range { white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .spec-range { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+
+    .result {
+      display: inline-block;
+      min-width: 76px;
+      padding: 3px 6px;
+      border-radius: 3px;
+      background: #edf4fa;
+      color: #34516a;
+      text-align: center;
+      font-size: .76rem;
+      font-weight: 750;
+      white-space: nowrap;
+    }
+
+    .result.pass { background: #dcfce7; color: #166534; }
+    .result.fail { background: #fee2e2; color: #991b1b; }
+    .result.invalid { background: #fff1d6; color: #8a4b08; }
+
+    .admin-modal {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.45);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 20;
+    }
+    .admin-modal[hidden] { display: none !important; }
+    .admin-card {
+      width: min(980px, 100%);
+      max-height: calc(100vh - 32px);
+      overflow-y: auto;
+      background: #fff;
+      border: 1px solid var(--blue-border);
+      border-radius: 8px;
+      box-shadow: 0 12px 28px rgba(17, 24, 39, 0.18);
+      padding: 16px;
+    }
+    .admin-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .admin-card h3 { margin: 0; color: var(--blue-dark); }
+    .admin-row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+    }
+    .admin-section { margin: 14px 0; }
+    .admin-section h4 { margin: 0 0 6px; color: var(--blue-dark); }
+    .admin-section p { margin: 0 0 8px; }
+    .admin-table { width: 100%; min-width: 560px; border-collapse: collapse; }
+    .admin-table th, .admin-table td { padding: 4px; border: 1px solid #dce8f7; }
+    .admin-table input { min-width: 76px; min-height: 30px; margin: 0; }
+    .admin-table button { padding: 5px 8px; }
+    .admin-table-wrap { overflow-x: auto; }
+    .admin-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 8px;
+    }
+    .admin-grid label { font-size: .76rem; }
+    .admin-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 12px;
+    }
+    .admin-actions button {
+      min-height: 32px;
+      padding: 6px 12px;
+      border: 1px solid var(--blue-border);
+      border-radius: 4px;
+      background: #fff;
+      color: var(--blue-dark);
+      font: inherit;
+      cursor: pointer;
+    }
+    .admin-actions .primary {
+      background: var(--blue);
+      color: #fff;
+      border-color: var(--blue);
+    }
+    .admin-actions .primary:hover { background: var(--blue-dark); }
+    .admin-status {
+      min-height: 18px;
+      margin-top: 8px;
+      color: #991b1b;
+      font-size: .78rem;
+    }
+
+    .import-panel { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .import-panel h2 { margin: 0; }
+    .drop-zone {
+      flex: 1 1 260px;
+      padding: 8px 10px;
+      border: 1.5px dashed var(--blue-border);
+      border-radius: 3px;
+      background: var(--blue-soft);
+      color: var(--blue-dark);
+      font-size: .82rem;
+    }
+    body.dragging .drop-zone { border-color: var(--blue); background: #d6e8f6; }
+    .file-button {
+      min-height: 32px;
+      padding: 5px 10px;
+      border: 1px solid var(--blue-border);
+      border-radius: 3px;
+      background: #fff;
+      color: var(--blue-dark);
+      font: inherit;
+      font-size: .82rem;
+      cursor: pointer;
+    }
+    .file-button:hover { background: var(--blue-soft); }
+    .import-status { flex-basis: 100%; font-size: .8rem; color: #34516a; min-height: 1em; }
+    .import-status.warn { color: #8a4b08; }
+    .import-status.error { color: #991b1b; }
+    .layers-layout { display: flex; gap: 10px; align-items: flex-start; flex-wrap: wrap; }
+    .layers-layout .table-wrap { flex: 1 1 680px; min-width: 0; }
+    .source-image { flex: 0 0 auto; max-width: 100%; margin: 0; }
+    .source-image img { display: block; max-width: 100%; max-height: 520px; border: 1px solid var(--blue-border); }
+    .source-image .subtle { margin-bottom: 3px; }
+    .tol-wrap { display: flex; align-items: center; gap: 3px; font-weight: 700; color: var(--blue-dark); }
+    input.needs-check, select.needs-check { border: 2px solid #f59e0b; background: #fff7e6; }
+
+    @media (max-width: 600px) {
+      body { padding: 8px 6px 14px; }
+      .panel { padding: 7px; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header class="page-header">
+      <h1 id="page-title">ตรวจสอบความหนาชั้น PCB</h1>
+      <div class="header-actions">
+        <button id="open-admin" class="admin-button" type="button" data-admin-i18n="openAdmin">ตั้งค่า</button>
+        <button id="clear-all" class="clear-button" type="button">ล้างค่าทั้งหมด</button>
+        <button id="language-toggle" class="language-button" type="button" aria-label="切换语言">中文</button>
+      </div>
+    </header>
+    <section id="settings-panel" class="panel settings" aria-label="การตั้งค่า">
+      <label for="layer-count">
+        <span id="layer-count-label">จำนวนเลเยอร์ (เลขคู่)</span>
+        <input id="layer-count" type="number" min="2" step="2" placeholder="กรอกจำนวน" required inputmode="numeric">
+        <span id="layer-count-error" class="field-error" aria-live="polite"></span>
+      </label>
+      <label for="mi-10">
+        <span id="mi-label">MI 10% หรือไม่?</span>
+        <select id="mi-10" required>
+          <option value="" selected disabled></option>
+          <option value="No" data-i18n="no">No</option>
+          <option value="Yes" data-i18n="yes">Yes</option>
+        </select>
+      </label>
+      <label for="impedance">
+        <span id="impedance-label">บอร์ดมี Impedance หรือไม่?</span>
+        <select id="impedance" required>
+          <option value="" selected disabled></option>
+          <option value="No" data-i18n="no">No</option>
+          <option value="Yes" data-i18n="yes">Yes</option>
+        </select>
+      </label>
+      <label for="cpk">
+        <span id="cpk-label">ระดับความคลาดเคลื่อน</span>
+        <select id="cpk" required>
+          <option value="" selected disabled></option>
+          <option value="1" data-th="ระดับสอง (B/L)" data-zh="两级（B/L）">ระดับสอง (B/L)</option>
+          <option value="2" data-th="ระดับสาม (C/M)" data-zh="三级（C/M）">ระดับสาม (C/M)</option>
+        </select>
+      </label>
+      <label class="foil-same-option">
+        <input id="foil-same" type="checkbox">
+        <span id="foil-same-label">Foil ทุกชั้นเหมือนกัน</span>
+      </label>
+      <label id="shared-foil-field" for="foil-spec">
+        <span id="foil-label">Foil (oz)</span>
+        <select id="foil-spec">
+          <option value="" selected disabled></option>
+          <option value="0.5">0.5 oz</option>
+          <option value="1">1 oz</option>
+          <option value="1.5">1.5 oz</option>
+          <option value="2">2 oz</option>
+          <option value="3">3 oz</option>
+          <option value="4">4 oz</option>
+        </select>
+      </label>
+      <div id="foil-summary" class="subtle" aria-live="polite">
+        <span id="foil-summary-label">Foil Min–Max:</span> <strong id="foil-range">—</strong> <span>mil</span>
+      </div>
+      <div id="setup-status" class="subtle" aria-live="polite" data-i18n="setupStatus">
+        เลือกจำนวนเลเยอร์และค่าตั้งค่าด้านบนให้ครบก่อนเริ่มตรวจ
+      </div>
+    </section>
+
+    <section class="panel import-panel" aria-labelledby="import-title">
+      <h2 id="import-title" data-i18n="importTitle">นำเข้าจากภาพ</h2>
+      <div class="drop-zone" data-i18n="importHint">วางภาพ (Ctrl+V) หรือลากไฟล์ภาพมาวางที่นี่</div>
+      <button id="choose-image" class="file-button" type="button" data-i18n="chooseFile">เลือกไฟล์ภาพ</button>
+      <input id="image-file" type="file" accept="image/*" hidden>
+      <div id="import-status" class="import-status" aria-live="polite"></div>
+    </section>
+
+    <section class="panel" aria-labelledby="layers-title">
+      <h2 id="layers-title">ชั้นวัสดุและผลการตรวจ</h2>
+      <div class="layers-layout">
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th data-i18n="layer">ชั้น</th>
+              <th data-i18n="specMil">Spec (mil)</th>
+              <th data-i18n="minMaxMil">Min – Max (mil)</th>
+              <th data-i18n="actualMil">ค่าที่วัดได้ (mil)</th>
+              <th data-i18n="result">ผล</th>
+            </tr>
+          </thead>
+          <tbody id="layer-rows"></tbody>
+        </table>
+      </div>
+      <figure id="source-image" class="source-image" hidden>
+        <div class="subtle" data-i18n="importSource">ภาพต้นฉบับ</div>
+        <img id="source-image-img" alt="">
+      </figure>
+      </div>
+    </section>
+  </main>
+
+  <div id="admin-modal" class="admin-modal" hidden>
+    <div class="admin-card" role="dialog" aria-modal="true" aria-labelledby="admin-title">
+      <div class="admin-header">
+        <h3 id="admin-title" data-admin-i18n="title">ตั้งค่าเกณฑ์</h3>
+        <button id="close-admin" type="button" class="admin-actions-button" data-admin-i18n="close">ปิด</button>
+      </div>
+      <div class="admin-row">
+        <label for="admin-password" style="min-width: 160px;" data-admin-i18n="passwordPrompt">รหัสผ่าน</label>
+        <input id="admin-password" type="password" placeholder="กรอกรหัสผ่าน" style="min-width: 180px;">
+        <button id="unlock-admin" type="button" class="primary" data-admin-i18n="unlock">เข้าใช้งาน</button>
+      </div>
+      <div id="admin-editor" hidden>
+        <section class="admin-section">
+          <h4 data-admin-i18n="passwordSection">รหัสผ่านสำหรับเข้าตั้งค่า</h4>
+          <label for="admin-new-password" data-admin-i18n="passwordLabel">รหัสผ่าน (แก้ไขได้)</label>
+          <input id="admin-new-password" type="text" autocomplete="new-password">
+        </section>
+        <section class="admin-section">
+          <h4 data-admin-i18n="foilSection">Foil — เกณฑ์ตามขนาด oz</h4>
+          <div class="admin-table-wrap">
+            <table class="admin-table">
+              <thead><tr><th data-admin-i18n="ozHeader">ขนาด (oz)</th><th data-admin-i18n="minHeader">Min (mil)</th><th data-admin-i18n="maxHeader">Max (mil)</th><th></th></tr></thead>
+              <tbody id="admin-foil-rows"></tbody>
+            </table>
+          </div>
+          <button id="add-foil-row" type="button" data-admin-i18n="addFoil">เพิ่มขนาด Foil</button>
+        </section>
+        <section class="admin-section">
+          <h4 data-admin-i18n="ppSection">PP — เกณฑ์ความคลาดเคลื่อน</h4>
+          <div class="admin-grid">
+            <label><span data-admin-i18n="miMin">MI 10%: Min (%)</span><input id="pp-mi-min" type="number" step="any"></label>
+            <label><span data-admin-i18n="miMax">MI 10%: Max (%)</span><input id="pp-mi-max" type="number" step="any"></label>
+            <label><span data-admin-i18n="foilCutoff">Impedance: Foil ต่ำกว่า (oz)</span><input id="pp-foil-cutoff" type="number" step="any"></label>
+            <label><span data-admin-i18n="lowSpecMax">ช่วง Spec แรก ถึง (mil)</span><input id="pp-low-spec-max" type="number" step="any"></label>
+            <label><span data-admin-i18n="lowMinOffset">ช่วงแรก Min ลด (mil)</span><input id="pp-low-min-offset" type="number" step="any"></label>
+            <label><span data-admin-i18n="lowMaxOffset">ช่วงแรก Max เพิ่ม (mil)</span><input id="pp-low-max-offset" type="number" step="any"></label>
+            <label><span data-admin-i18n="midSpecMax">ช่วง Spec ที่สอง ถึง (mil)</span><input id="pp-mid-spec-max" type="number" step="any"></label>
+            <label><span data-admin-i18n="midMinOffset">ช่วงที่สอง Min ลด (mil)</span><input id="pp-mid-min-offset" type="number" step="any"></label>
+            <label><span data-admin-i18n="midMaxOffset">ช่วงที่สอง Max เพิ่ม (mil)</span><input id="pp-mid-max-offset" type="number" step="any"></label>
+            <label><span data-admin-i18n="impMin">Impedance ช่วง Spec สูง: Min (%)</span><input id="pp-imp-min" type="number" step="any"></label>
+            <label><span data-admin-i18n="impMax">Impedance ช่วง Spec สูง: Max (%)</span><input id="pp-imp-max" type="number" step="any"></label>
+            <label><span data-admin-i18n="defaultMin">เกณฑ์ทั่วไป: Min (%)</span><input id="pp-default-min" type="number" step="any"></label>
+            <label><span data-admin-i18n="defaultMax">เกณฑ์ทั่วไป: Max (%)</span><input id="pp-default-max" type="number" step="any"></label>
+          </div>
+        </section>
+        <section class="admin-section">
+          <h4 data-admin-i18n="coreSection">Core — ตาราง tolerance (mm)</h4>
+          <div class="admin-table-wrap">
+            <table class="admin-table">
+              <thead><tr><th data-admin-i18n="coreStart">เริ่มใช้เมื่อ Spec ≥ (mm)</th><th data-admin-i18n="coreGrade1">ระดับสอง B/L (mm)</th><th data-admin-i18n="coreGrade2">ระดับสาม C/M (mm)</th><th></th></tr></thead>
+              <tbody id="admin-core-rows"></tbody>
+            </table>
+          </div>
+          <button id="add-core-row" type="button" data-admin-i18n="addCore">เพิ่มช่วง Core</button>
+          <div class="admin-grid" style="margin-top: 8px;">
+            <label><span data-admin-i18n="coreFallbackLimit">ใช้ค่าเริ่มต้นสำรองเมื่อ Spec &gt; (mm)</span><input id="core-fallback-limit" type="number" step="any"></label>
+            <label><span data-admin-i18n="coreFallbackGrade1">ค่า B/L สำรอง (mm)</span><input id="core-fallback-grade1" type="number" step="any"></label>
+            <label><span data-admin-i18n="coreFallbackGrade2">ค่า C/M สำรอง (mm)</span><input id="core-fallback-grade2" type="number" step="any"></label>
+          </div>
+        </section>
+        <div class="admin-actions">
+          <button id="reset-config" type="button" data-admin-i18n="reset">คืนค่าเริ่มต้น</button>
+          <button id="save-config" type="button" class="primary" data-admin-i18n="save">บันทึก</button>
+        </div>
+      </div>
+      <div id="admin-status" class="admin-status" aria-live="polite"></div>
+    </div>
+  </div>
+
+  <script>
+    "use strict";
+
+    const layerCount = document.getElementById("layer-count");
+    const layerCountError = document.getElementById("layer-count-error");
+    const mi10 = document.getElementById("mi-10");
+    const impedance = document.getElementById("impedance");
+    const cpk = document.getElementById("cpk");
+    const foilSpec = document.getElementById("foil-spec");
+    const foilSame = document.getElementById("foil-same");
+    const sharedFoilField = document.getElementById("shared-foil-field");
+    const foilRange = document.getElementById("foil-range");
+    const foilSummary = document.getElementById("foil-summary");
+    const setupStatus = document.getElementById("setup-status");
+    const layerRows = document.getElementById("layer-rows");
+    const languageToggle = document.getElementById("language-toggle");
+    const openAdminButton = document.getElementById("open-admin");
+    const adminModal = document.getElementById("admin-modal");
+    const adminPasswordInput = document.getElementById("admin-password");
+    const adminNewPassword = document.getElementById("admin-new-password");
+    const unlockAdminButton = document.getElementById("unlock-admin");
+    const adminEditor = document.getElementById("admin-editor");
+    const adminStatus = document.getElementById("admin-status");
+    const closeAdminButton = document.getElementById("close-admin");
+    const resetConfigButton = document.getElementById("reset-config");
+    const saveConfigButton = document.getElementById("save-config");
+    const foilConfigRows = document.getElementById("admin-foil-rows");
+    const coreConfigRows = document.getElementById("admin-core-rows");
+    let language = "th";
+    let savedPerLayerFoilValues = {};
+    let importedLayers = null;
+    let importStatusState = null;
+    const importStatus = document.getElementById("import-status");
+    const imageFileInput = document.getElementById("image-file");
+    const sourceImage = document.getElementById("source-image");
+    const sourceImageImg = document.getElementById("source-image-img");
+
+    const defaultConfig = {
+      schemaVersion: 2,
+      password: "QWE123qwe",
+      foilLimits: {
+        0.5: [0.449, 0.741],
+        1: [0.98, 1.185],
+        1.5: [1.62, 1.98],
+        2: [2.193, 2.971],
+        3: [3.412, 3.938],
+        4: [4.462, 5.59]
+      },
+      pp: {
+        mi10: { minMultiplier: 0.9, maxMultiplier: 1.1 },
+        impedance: { lowSpec: { minOffset: 0.5, maxOffset: 0.5 }, midSpec: { minOffset: 0.6, maxOffset: 0.6 }, fallback: { minMultiplier: 0.9, maxMultiplier: 1.1 } },
+        default: { minMultiplier: 0.8, maxMultiplier: 1.2 },
+        foilCutoffOz: 2,
+        lowSpecMax: 5,
+        midSpecMax: 6
+      },
+      coreTolerance: {
+        rows: [
+          { minMm: 0, grade1: 0.018, grade2: 0.013 },
+          { minMm: 0.12, grade1: 0.025, grade2: 0.018 },
+          { minMm: 0.165, grade1: 0.038, grade2: 0.025 },
+          { minMm: 0.3, grade1: 0.05, grade2: 0.038 },
+          { minMm: 0.5, grade1: 0.064, grade2: 0.05 },
+          { minMm: 0.786, grade1: 0.1, grade2: 0.075 },
+          { minMm: 1.04, grade1: 0.13, grade2: 0.075 },
+          { minMm: 1.675, grade1: 0.18, grade2: 0.1 },
+          { minMm: 2.566, grade1: 0.23, grade2: 0.13 }
+        ],
+        fallbackAboveMm: 3.579,
+        defaults: { grade1: 0.3, grade2: 0.15 }
+      }
+    };
+
+    let appConfig = loadConfig();
+
+    const translations = {
+      th: {
+        title: "ตรวจสอบความหนาชั้น PCB",
+        settings: "การตั้งค่า",
+        layerCount: "จำนวนเลเยอร์ (เลขคู่)",
+        layerCountPlaceholder: "กรอกจำนวน",
+        mi: "ชั้น PP ใช้ MI 10% หรือไม่?",
+        impedance: "บอร์ดมี Impedance หรือไม่?",
+        cpk: "ระดับความคลาดเคลื่อน (Core)",
+        foil: "Foil (oz)",
+        foilSame: "Foil ทุกชั้นเหมือนกัน (ไม่ติ๊ก = กรอกแยก)",
+        selectYesNo: "เลือก Yes / No",
+        yes: "Yes",
+        no: "No",
+        selectCpk: "เลือกระดับความคลาดเคลื่อน",
+        selectOz: "เลือก oz",
+        foilSummary: "Foil Min–Max:",
+        setupStatus: "เลือกจำนวนเลเยอร์และค่าตั้งค่าด้านบนให้ครบก่อนเริ่มตรวจ",
+        layersTitle: "ชั้นวัสดุและผลการตรวจ",
+        layer: "ชั้น",
+        specMil: "Spec (mil)",
+        minMaxMil: "Min – Max (mil)",
+        actualMil: "ค่าที่วัดได้ (mil)",
+        result: "ผล",
+        button: "中文",
+        clearAll: "ล้างค่าทั้งหมด",
+        switchLanguage: "เปลี่ยนภาษา",
+        core: "Core",
+        pp: "PP",
+        sharedSpec: "ใช้สเปกร่วม",
+        selectFoilLayer: "เลือก oz",
+        minRequired: "Min *",
+        maxOptional: "Max (ไม่บังคับ)",
+        enterSpec: "กรอกค่า Spec",
+        enterActual: "ค่าที่วัดได้",
+        wait: "รอข้อมูล",
+        invalidLayerCount: "จำนวนเลเยอร์ต้องเป็นเลขคู่ ตั้งแต่ 2 ขึ้นไป",
+        requiredLayerCount: "กรอกจำนวนเลเยอร์เป็นเลขคู่ ตั้งแต่ 2 ขึ้นไป",
+        invalidLayerMessage: "กรุณาระบุจำนวนเลเยอร์ที่ถูกต้อง",
+        negative: "ห้ามใส่ค่าติดลบ กรุณาใส่ใหม่",
+        minGreaterMax: "Min มากกว่า Max",
+        under: "NG (ต่ำกว่าเกณฑ์)",
+        over: "NG (สูงกว่าเกณฑ์)",
+        acc: "ACC",
+        noMax: "ไม่มี Max",
+        importTitle: "นำเข้าจากภาพ",
+        importHint: "วางภาพ (Ctrl+V) หรือลากไฟล์ภาพมาวางที่นี่ ระบบจะสร้างชั้นและกรอกค่าให้",
+        chooseFile: "เลือกไฟล์ภาพ",
+        importSource: "ภาพต้นฉบับ",
+        importReading: "กำลังอ่านภาพ…",
+        importLoadingOcr: "สร้างโครงสร้าง {n} ชั้นแล้ว กำลังอ่านตัวเลข (ครั้งแรกต้องโหลดตัวอ่าน อาจใช้เวลาสักครู่)…",
+        importDone: "สร้าง {n} ชั้นและกรอกค่าจากภาพแล้ว โปรดเทียบกับภาพต้นฉบับอีกครั้ง",
+        importDoneCheck: "สร้าง {n} ชั้นและกรอกค่าจากภาพแล้ว มี {k} ค่าที่อ่านไม่ชัด (สีส้ม) กรุณาตรวจ",
+        importNoStack: "ไม่พบภาพชั้น PCB (ทองแดง / PP / Core) ในภาพนี้",
+        importBadStack: "อ่านลำดับชั้นจากภาพไม่ได้ (ต้องเริ่มและจบด้วยทองแดง และมี PP/Core คั่นทุกชั้น)",
+        importOddLayers: "นับทองแดงได้ {n} ชั้น ซึ่งไม่ใช่เลขคู่ ตรวจสอบภาพอีกครั้ง",
+        importOcrFailed: "สร้างโครงสร้าง {n} ชั้นแล้ว แต่โหลดตัวอ่านตัวเลขไม่ได้ (ต้องต่ออินเทอร์เน็ต) กรุณากรอกค่าเอง",
+        importNotImage: "ไฟล์นี้ไม่ใช่ภาพ",
+        tolerance: "± (mil)",
+        importNoColumns: "สร้างโครงสร้าง {n} ชั้นแล้ว แต่ไม่พบคอลัมน์ตัวเลขในภาพ (รูปแบบภาพนี้ยังไม่รองรับ) กรุณากรอกค่าเอง",
+        needsCheck: "ค่านี้อ่านจากภาพไม่ชัด กรุณาตรวจ"
+      },
+      zh: {
+        title: "PCB各层厚度检查",
+        settings: "设置",
+        layerCount: "层数（偶数）",
+        layerCountPlaceholder: "输入层数",
+        mi: "PP层是否采用 MI 10%？",
+        impedance: "板件有阻抗要求？",
+        cpk: "公差等级（仅用于 Core）",
+        foil: "铜箔 (oz)",
+        foilSame: "所有铜箔层厚度相同（不勾选时分别填写）",
+        selectYesNo: "请选择 是 / 否",
+        yes: "是",
+        no: "否",
+        selectCpk: "请选择公差等级",
+        selectOz: "请选择 oz",
+        foilSummary: "铜箔最小–最大值：",
+        setupStatus: "请先填写层数并完成上方所有设置",
+        layersTitle: "材料层与检查结果",
+        layer: "层",
+        specMil: "规格 (mil)",
+        minMaxMil: "最小值 – 最大值 (mil)",
+        actualMil: "实测值 (mil)",
+        result: "结果",
+        button: "ไทย",
+        clearAll: "清除所有数据",
+        switchLanguage: "切换语言",
+        core: "芯板",
+        pp: "PP层",
+        sharedSpec: "使用共同规格",
+        selectFoilLayer: "选择 oz",
+        minRequired: "最小值 *",
+        maxOptional: "最大值（选填）",
+        enterSpec: "输入规格值",
+        enterActual: "输入实测值",
+        wait: "待输入",
+        invalidLayerCount: "层数必须是大于或等于 2 的偶数",
+        requiredLayerCount: "请输入大于或等于 2 的偶数层数",
+        invalidLayerMessage: "请输入有效的层数",
+        negative: "不能输入负数，请重新输入",
+        minGreaterMax: "最小值大于最大值",
+        under: "NG（低于标准）",
+        over: "NG（高于标准）",
+        acc: "合格",
+        noMax: "无上限",
+        importTitle: "从图片导入",
+        importHint: "粘贴图片 (Ctrl+V) 或将图片拖到此处，系统将自动生成层并填写数值",
+        chooseFile: "选择图片文件",
+        importSource: "原图",
+        importReading: "正在读取图片…",
+        importLoadingOcr: "已生成 {n} 层结构，正在识别数字（首次需加载识别程序，可能需要一些时间）…",
+        importDone: "已从图片生成 {n} 层并填写数值，请再与原图核对",
+        importDoneCheck: "已从图片生成 {n} 层并填写数值，其中 {k} 个数值识别不确定（橙色标记），请核对",
+        importNoStack: "图片中未找到 PCB 层（铜 / PP / Core）",
+        importBadStack: "无法读取层顺序（必须以铜层开始和结束，且每层之间有 PP/Core）",
+        importOddLayers: "识别到 {n} 层铜，不是偶数，请检查图片",
+        importOcrFailed: "已生成 {n} 层结构，但无法加载文字识别（需要联网），请手动填写数值",
+        importNotImage: "该文件不是图片",
+        tolerance: "± (mil)",
+        importNoColumns: "已生成 {n} 层结构，但未在图片中找到数值列（暂不支持此图片格式），请手动填写数值",
+        needsCheck: "此数值识别不确定，请核对"
+      }
+    };
+
+    const adminTranslations = {
+      th: {
+        openAdmin: "ตั้งค่า",
+        title: "ตั้งค่าเกณฑ์",
+        close: "ปิด",
+        passwordPrompt: "รหัสผ่าน",
+        passwordPlaceholder: "กรอกรหัสผ่าน",
+        unlock: "เข้าใช้งาน",
+        passwordSection: "รหัสผ่านสำหรับเข้าตั้งค่า",
+        passwordLabel: "รหัสผ่าน (แก้ไขได้)",
+        foilSection: "Foil — เกณฑ์ตามขนาด oz",
+        ozHeader: "ขนาด (oz)",
+        minHeader: "Min (mil)",
+        maxHeader: "Max (mil)",
+        addFoil: "เพิ่มขนาด Foil",
+        ppSection: "PP — เกณฑ์ความคลาดเคลื่อน",
+        miMin: "MI 10%: Min (%)",
+        miMax: "MI 10%: Max (%)",
+        foilCutoff: "Impedance: Foil ต่ำกว่า (oz)",
+        lowSpecMax: "ช่วง Spec แรก ถึง (mil)",
+        lowMinOffset: "ช่วงแรก Min ลด (mil)",
+        lowMaxOffset: "ช่วงแรก Max เพิ่ม (mil)",
+        midSpecMax: "ช่วง Spec ที่สอง ถึง (mil)",
+        midMinOffset: "ช่วงที่สอง Min ลด (mil)",
+        midMaxOffset: "ช่วงที่สอง Max เพิ่ม (mil)",
+        impMin: "Impedance ช่วง Spec สูง: Min (%)",
+        impMax: "Impedance ช่วง Spec สูง: Max (%)",
+        defaultMin: "เกณฑ์ทั่วไป: Min (%)",
+        defaultMax: "เกณฑ์ทั่วไป: Max (%)",
+        coreSection: "Core — ตาราง tolerance (mm)",
+        coreStart: "เริ่มใช้เมื่อ Spec ≥ (mm)",
+        coreGrade1: "ระดับสอง B/L (mm)",
+        coreGrade2: "ระดับสาม C/M (mm)",
+        addCore: "เพิ่มช่วง Core",
+        coreFallbackLimit: "ใช้ค่าเริ่มต้นสำรองเมื่อ Spec > (mm)",
+        coreFallbackGrade1: "ค่า B/L สำรอง (mm)",
+        coreFallbackGrade2: "ค่า C/M สำรอง (mm)",
+        reset: "คืนค่าเริ่มต้น",
+        save: "บันทึก",
+        delete: "ลบ",
+        resetConfirm: "คืนค่าเกณฑ์ทั้งหมดเป็นค่าเริ่มต้นหรือไม่?",
+        resetSuccess: "คืนค่าเริ่มต้นแล้ว",
+        resetFailure: "คืนค่าเริ่มต้นไม่สำเร็จ: ",
+        saveSuccess: "บันทึกค่าตั้งค่าเรียบร้อย",
+        saveFailure: "บันทึกค่าไม่สำเร็จ",
+        passwordWrong: "รหัสผ่านไม่ถูกต้อง",
+        passwordRequired: "กรุณากำหนดรหัสผ่าน",
+        numberRequired: "กรุณากรอกตัวเลขตั้งแต่ 0 ขึ้นไป",
+        foilInvalid: "ตรวจสอบขนาด oz และช่วง Min/Max (oz ต้องไม่ซ้ำ และ Min ≤ Max)",
+        coreInvalid: "ช่วง Core ต้องมีอย่างน้อย 1 แถว และค่าเริ่มต้นต้องเรียงจากน้อยไปมาก",
+        ppInvalid: "ตรวจสอบช่วง Min/Max และขอบเขต Spec ของ PP",
+        coreFallbackInvalid: "ขอบเขต Core สำรองต้องไม่น้อยกว่าค่าเริ่มต้นของแถวสุดท้าย"
+      },
+      zh: {
+        openAdmin: "设置",
+        title: "标准设置",
+        close: "关闭",
+        passwordPrompt: "密码",
+        passwordPlaceholder: "输入密码",
+        unlock: "进入设置",
+        passwordSection: "设置访问密码",
+        passwordLabel: "密码（可修改）",
+        foilSection: "Foil — 按 oz 设置标准",
+        ozHeader: "规格 (oz)",
+        minHeader: "最小值 (mil)",
+        maxHeader: "最大值 (mil)",
+        addFoil: "添加 Foil 规格",
+        ppSection: "PP — 公差标准",
+        miMin: "MI 10%：最小值 (%)",
+        miMax: "MI 10%：最大值 (%)",
+        foilCutoff: "阻抗条件：Foil 低于 (oz)",
+        lowSpecMax: "第一段 Spec 上限 (mil)",
+        lowMinOffset: "第一段 Min 减少值 (mil)",
+        lowMaxOffset: "第一段 Max 增加值 (mil)",
+        midSpecMax: "第二段 Spec 上限 (mil)",
+        midMinOffset: "第二段 Min 减少值 (mil)",
+        midMaxOffset: "第二段 Max 增加值 (mil)",
+        impMin: "阻抗高 Spec：最小值 (%)",
+        impMax: "阻抗高 Spec：最大值 (%)",
+        defaultMin: "一般标准：最小值 (%)",
+        defaultMax: "一般标准：最大值 (%)",
+        coreSection: "Core — 公差表 (mm)",
+        coreStart: "Spec ≥ 此值时适用 (mm)",
+        coreGrade1: "二级 B/L (mm)",
+        coreGrade2: "三级 C/M (mm)",
+        addCore: "添加 Core 区间",
+        coreFallbackLimit: "Spec > 此值时使用备用值 (mm)",
+        coreFallbackGrade1: "B/L 备用值 (mm)",
+        coreFallbackGrade2: "C/M 备用值 (mm)",
+        reset: "恢复默认值",
+        save: "保存",
+        delete: "删除",
+        resetConfirm: "确定将所有标准恢复为默认值吗？",
+        resetSuccess: "已恢复默认值",
+        resetFailure: "恢复默认值失败：",
+        saveSuccess: "设置已保存",
+        saveFailure: "保存失败",
+        passwordWrong: "密码错误",
+        passwordRequired: "请设置密码",
+        numberRequired: "请输入大于或等于 0 的数字",
+        foilInvalid: "请检查 Foil oz 和 Min/Max（oz 不可重复，且 Min ≤ Max）",
+        coreInvalid: "Core 至少需要一行，且起始值必须按从小到大排列",
+        ppInvalid: "请检查 PP 的 Min/Max 范围和 Spec 区间",
+        coreFallbackInvalid: "Core 备用边界必须不小于最后一行的起始值"
+      }
+    };
+
+    function t(key) {
+      return translations[language][key];
+    }
+
+    function adminText(key) {
+      return adminTranslations[language][key];
+    }
+
+    function applyAdminLanguage() {
+      document.querySelectorAll("[data-admin-i18n]").forEach((element) => {
+        element.textContent = adminText(element.dataset.adminI18n);
+      });
+      adminPasswordInput.placeholder = adminText("passwordPlaceholder");
+      adminNewPassword.setAttribute("aria-label", adminText("passwordLabel"));
+      adminPasswordInput.setAttribute("aria-label", adminText("passwordPrompt"));
+      adminEditor.querySelectorAll("[data-admin-label-key]").forEach((input) => {
+        input.setAttribute("aria-label", adminText(input.dataset.adminLabelKey));
+      });
+      adminEditor.querySelectorAll("[data-admin-delete]").forEach((button) => {
+        button.textContent = adminText("delete");
+      });
+    }
+
+    function cloneData(data) {
+      return JSON.parse(JSON.stringify(data));
+    }
+
+    function loadConfig() {
+      try {
+        const saved = localStorage.getItem("pcb-thickness-config");
+        if (!saved) return cloneData(defaultConfig);
+        const parsed = JSON.parse(saved);
+        const config = {
+          ...cloneData(defaultConfig),
+          ...parsed,
+          foilLimits: parsed.schemaVersion === 2
+            ? { ...(parsed.foilLimits || {}) }
+            : { ...cloneData(defaultConfig.foilLimits), ...(parsed.foilLimits || {}) },
+          pp: { ...cloneData(defaultConfig.pp), ...(parsed.pp || {}) },
+          coreTolerance: { ...cloneData(defaultConfig.coreTolerance), ...(parsed.coreTolerance || {}) }
+        };
+        if (config.password === "QWE123qw") config.password = defaultConfig.password;
+        if (!Array.isArray(config.coreTolerance.rows) && Array.isArray(parsed.coreTolerance?.grade1)) {
+          const legacy = parsed.coreTolerance;
+          const minMm = legacy.lowerBounds || defaultConfig.coreTolerance.rows.map((row) => row.minMm);
+          config.coreTolerance.rows = minMm.map((min, index) => ({
+            minMm: min,
+            grade1: legacy.grade1[index]?.[1] ?? defaultConfig.coreTolerance.rows[index]?.grade1,
+            grade2: legacy.grade2?.[index]?.[1] ?? defaultConfig.coreTolerance.rows[index]?.grade2
+          })).filter((row) => Number.isFinite(row.grade1) && Number.isFinite(row.grade2));
+          config.coreTolerance.fallbackAboveMm = legacy.grade1[legacy.grade1.length - 1]?.[0]
+            ?? defaultConfig.coreTolerance.fallbackAboveMm;
+          config.coreTolerance.defaults = legacy.defaults || defaultConfig.coreTolerance.defaults;
+        }
+        return config;
+      } catch (error) {
+        return cloneData(defaultConfig);
+      }
+    }
+
+    function saveCurrentConfig(configObject) {
+      localStorage.setItem("pcb-thickness-config", JSON.stringify(configObject));
+      appConfig = configObject;
+    }
+
+    function resetConfig() {
+      if (!window.confirm(adminText("resetConfirm"))) return;
+      try {
+        appConfig = cloneData(defaultConfig);
+        localStorage.setItem("pcb-thickness-config", JSON.stringify(appConfig));
+        refreshFoilSelectors();
+        renderAdminConfig();
+        adminStatus.textContent = adminText("resetSuccess");
+        updateResults();
+      } catch (error) {
+        adminStatus.textContent = adminText("resetFailure") + error.message;
+      }
+    }
+
+    function openAdminPanel() {
+      adminModal.hidden = false;
+      adminPasswordInput.value = "";
+      adminEditor.hidden = true;
+      adminStatus.textContent = "";
+    }
+
+    function closeAdminPanel() {
+      adminModal.hidden = true;
+      adminEditor.hidden = true;
+      adminPasswordInput.value = "";
+      adminStatus.textContent = "";
+    }
+
+    function authenticateAdmin() {
+      const entered = adminPasswordInput.value.trim();
+      if (entered === appConfig.password) {
+        adminEditor.hidden = false;
+        renderAdminConfig();
+        adminStatus.textContent = "";
+        return;
+      }
+      adminStatus.textContent = adminText("passwordWrong");
+      adminEditor.hidden = true;
+    }
+
+    function numberInput(value, labelKey, dataset) {
+      const input = document.createElement("input");
+      input.type = "number";
+      input.step = "any";
+      input.value = String(value);
+      input.dataset.adminLabelKey = labelKey;
+      input.setAttribute("aria-label", adminText(labelKey));
+      Object.entries(dataset).forEach(([key, item]) => input.dataset[key] = String(item));
+      return input;
+    }
+
+    function addAdminRow(tbody, values, fields, rowType) {
+      const row = document.createElement("tr");
+      fields.forEach((field) => {
+        const cell = document.createElement("td");
+        cell.append(numberInput(values[field.key], field.labelKey, { configField: field.key }));
+        row.append(cell);
+      });
+      const actionCell = document.createElement("td");
+      const removeButton = document.createElement("button");
+      removeButton.type = "button";
+      removeButton.textContent = adminText("delete");
+      removeButton.dataset.removeConfigRow = rowType;
+      removeButton.dataset.adminDelete = "";
+      actionCell.append(removeButton);
+      row.append(actionCell);
+      tbody.append(row);
+    }
+
+    function renderAdminConfig() {
+      adminNewPassword.value = appConfig.password;
+      foilConfigRows.replaceChildren();
+      Object.entries(appConfig.foilLimits).sort(([first], [second]) => Number(first) - Number(second)).forEach(([oz, limits]) => {
+        addAdminRow(foilConfigRows, { oz, min: limits[0], max: limits[1] }, [
+          { key: "oz", labelKey: "ozHeader" },
+          { key: "min", labelKey: "minHeader" },
+          { key: "max", labelKey: "maxHeader" }
+        ], "foil");
+      });
+      coreConfigRows.replaceChildren();
+      appConfig.coreTolerance.rows.forEach((row) => {
+        addAdminRow(coreConfigRows, row, [
+          { key: "minMm", labelKey: "coreStart" },
+          { key: "grade1", labelKey: "coreGrade1" },
+          { key: "grade2", labelKey: "coreGrade2" }
+        ], "core");
+      });
+
+      const pp = appConfig.pp;
+      const percentValue = (value) => Math.round(value * 10000) / 100;
+      const ppInputs = {
+        "pp-mi-min": percentValue(pp.mi10.minMultiplier),
+        "pp-mi-max": percentValue(pp.mi10.maxMultiplier),
+        "pp-foil-cutoff": pp.foilCutoffOz,
+        "pp-low-spec-max": pp.lowSpecMax,
+        "pp-low-min-offset": pp.impedance.lowSpec.minOffset,
+        "pp-low-max-offset": pp.impedance.lowSpec.maxOffset,
+        "pp-mid-spec-max": pp.midSpecMax,
+        "pp-mid-min-offset": pp.impedance.midSpec.minOffset,
+        "pp-mid-max-offset": pp.impedance.midSpec.maxOffset,
+        "pp-imp-min": percentValue(pp.impedance.fallback.minMultiplier),
+        "pp-imp-max": percentValue(pp.impedance.fallback.maxMultiplier),
+        "pp-default-min": percentValue(pp.default.minMultiplier),
+        "pp-default-max": percentValue(pp.default.maxMultiplier),
+        "core-fallback-limit": appConfig.coreTolerance.fallbackAboveMm,
+        "core-fallback-grade1": appConfig.coreTolerance.defaults.grade1,
+        "core-fallback-grade2": appConfig.coreTolerance.defaults.grade2
+      };
+      Object.entries(ppInputs).forEach(([id, value]) => {
+        document.getElementById(id).value = String(value);
+      });
+    }
+
+    function readAdminNumber(input) {
+      const value = Number(input.value);
+      if (input.value.trim() === "" || !Number.isFinite(value) || value < 0) {
+        throw new Error(`${adminText("numberRequired")}: ${input.getAttribute("aria-label")}`);
+      }
+      return value;
+    }
+
+    function collectAdminConfig() {
+      const foilLimits = {};
+      [...foilConfigRows.rows].forEach((row) => {
+        const inputs = [...row.querySelectorAll("input")];
+        const oz = readAdminNumber(inputs[0]);
+        const min = readAdminNumber(inputs[1]);
+        const max = readAdminNumber(inputs[2]);
+        if (oz <= 0 || min > max || Object.prototype.hasOwnProperty.call(foilLimits, oz)) {
+          throw new Error(adminText("foilInvalid"));
+        }
+        foilLimits[oz] = [min, max];
+      });
+      const rows = [...coreConfigRows.rows].map((row) => {
+        const inputs = [...row.querySelectorAll("input")];
+        return {
+          minMm: readAdminNumber(inputs[0]),
+          grade1: readAdminNumber(inputs[1]),
+          grade2: readAdminNumber(inputs[2])
+        };
+      });
+      if (!rows.length || rows.some((row, index) => index > 0 && row.minMm <= rows[index - 1].minMm)) {
+        throw new Error(adminText("coreInvalid"));
+      }
+      const val = (id) => readAdminNumber(document.getElementById(id));
+      const percent = (id) => val(id) / 100;
+      const password = adminNewPassword.value;
+      if (!password) throw new Error(adminText("passwordRequired"));
+      return {
+        schemaVersion: 2,
+        password,
+        foilLimits,
+        pp: {
+          mi10: { minMultiplier: percent("pp-mi-min"), maxMultiplier: percent("pp-mi-max") },
+          impedance: {
+            lowSpec: { minOffset: val("pp-low-min-offset"), maxOffset: val("pp-low-max-offset") },
+            midSpec: { minOffset: val("pp-mid-min-offset"), maxOffset: val("pp-mid-max-offset") },
+            fallback: { minMultiplier: percent("pp-imp-min"), maxMultiplier: percent("pp-imp-max") }
+          },
+          default: { minMultiplier: percent("pp-default-min"), maxMultiplier: percent("pp-default-max") },
+          foilCutoffOz: val("pp-foil-cutoff"),
+          lowSpecMax: val("pp-low-spec-max"),
+          midSpecMax: val("pp-mid-spec-max")
+        },
+        coreTolerance: {
+          rows,
+          fallbackAboveMm: val("core-fallback-limit"),
+          defaults: {
+            grade1: val("core-fallback-grade1"),
+            grade2: val("core-fallback-grade2")
+          }
+        }
+      };
+    }
+
+    function saveAdminConfig() {
+      try {
+        const config = collectAdminConfig();
+        if (config.pp.mi10.minMultiplier > config.pp.mi10.maxMultiplier
+          || config.pp.impedance.fallback.minMultiplier > config.pp.impedance.fallback.maxMultiplier
+          || config.pp.default.minMultiplier > config.pp.default.maxMultiplier
+          || config.pp.lowSpecMax >= config.pp.midSpecMax) {
+          throw new Error(adminText("ppInvalid"));
+        }
+        if (config.coreTolerance.fallbackAboveMm < config.coreTolerance.rows[config.coreTolerance.rows.length - 1].minMm) {
+          throw new Error(adminText("coreFallbackInvalid"));
+        }
+        saveCurrentConfig(config);
+        refreshFoilSelectors();
+        adminStatus.textContent = adminText("saveSuccess");
+        updateResults();
+      } catch (error) {
+        adminStatus.textContent = error.message || adminText("saveFailure");
+      }
+    }
+
+    function addAdminConfigRow(type) {
+      if (type === "foil") {
+        addAdminRow(foilConfigRows, { oz: "", min: "", max: "" }, [
+          { key: "oz", labelKey: "ozHeader" },
+          { key: "min", labelKey: "minHeader" },
+          { key: "max", labelKey: "maxHeader" }
+        ], "foil");
+      } else {
+        addAdminRow(coreConfigRows, { minMm: "", grade1: "", grade2: "" }, [
+          { key: "minMm", labelKey: "coreStart" },
+          { key: "grade1", labelKey: "coreGrade1" },
+          { key: "grade2", labelKey: "coreGrade2" }
+        ], "core");
+      }
+    }
+
+    function isCopperType(type) {
+      return type === "outer" || type === "foil" || type === "cu-spec";
+    }
+
+    function layerTitle(type, name) {
+      if (isCopperType(type)) return `${name} (mil)`;
+      return `${t(type)} (mil)`;
+    }
+
+    function applyLanguage() {
+      const chinese = language === "zh";
+      document.documentElement.lang = chinese ? "zh-CN" : "th";
+      document.title = t("title");
+      document.getElementById("page-title").textContent = t("title");
+      document.getElementById("settings-panel").setAttribute("aria-label", t("settings"));
+      document.getElementById("layer-count-label").textContent = t("layerCount");
+      layerCount.placeholder = t("layerCountPlaceholder");
+      document.getElementById("mi-label").textContent = t("mi");
+      document.getElementById("impedance-label").textContent = t("impedance");
+      document.getElementById("cpk-label").textContent = t("cpk");
+      document.getElementById("foil-label").textContent = t("foil");
+      document.getElementById("foil-same-label").textContent = t("foilSame");
+      document.getElementById("foil-summary-label").textContent = t("foilSummary");
+      document.getElementById("layers-title").textContent = t("layersTitle");
+      languageToggle.textContent = t("button");
+      languageToggle.setAttribute("aria-label", t("switchLanguage"));
+      document.getElementById("clear-all").textContent = t("clearAll");
+      applyAdminLanguage();
+
+      document.querySelectorAll("[data-i18n]").forEach((element) => {
+        element.textContent = t(element.dataset.i18n);
+      });
+
+      document.querySelectorAll("option[data-i18n]").forEach((option) => {
+        option.textContent = t(option.dataset.i18n);
+      });
+      document.querySelectorAll("option[data-th]").forEach((option) => {
+        option.textContent = language === "zh" ? option.dataset.zh : option.dataset.th;
+      });
+      sharedFoilField.hidden = !foilSame.checked;
+      foilSummary.hidden = !foilSame.checked;
+
+      layerRows.querySelectorAll("tr[data-type]").forEach((row) => {
+        const type = row.dataset.type;
+        const name = row.dataset.layerName;
+        row.querySelector(".layer-name").textContent = layerTitle(type, name);
+        const min = row.querySelector('[data-field="spec-min"]');
+        const max = row.querySelector('[data-field="spec-max"]');
+        const spec = row.querySelector('[data-field="spec"]');
+        const foilLayerSpec = row.querySelector('[data-field="foil-spec"]');
+        const actual = row.querySelector('[data-field="actual"]');
+
+        if (min) {
+          min.placeholder = t("minRequired");
+          min.setAttribute("aria-label", `${name} ${t("minRequired")}`);
+        }
+        if (max) {
+          max.placeholder = t("maxOptional");
+          max.setAttribute("aria-label", `${name} ${t("maxOptional")}`);
+        }
+        if (spec) {
+          spec.placeholder = t("enterSpec");
+          spec.setAttribute("aria-label", `${t(type)} ${t("enterSpec")}`);
+        }
+        const toleranceInput = row.querySelector('[data-field="tol"]');
+        if (toleranceInput) {
+          toleranceInput.placeholder = t("tolerance");
+          toleranceInput.setAttribute("aria-label", `${t(type)} ${t("tolerance")}`);
+        }
+        if (foilLayerSpec) {
+          foilLayerSpec.setAttribute("aria-label", `${name} ${t("foil")}`);
+        }
+        if (actual) {
+          actual.placeholder = t("enterActual");
+          actual.setAttribute("aria-label", `${layerTitle(type, name)} ${t("enterActual")}`);
+        }
+        const sharedSpecCell = row.querySelector(".subtle");
+        if (sharedSpecCell && type === "foil" && foilSame.checked) {
+          sharedSpecCell.textContent = t("sharedSpec");
+        }
+      });
+
+      const errorText = layerCountError.textContent;
+      if (errorText) {
+        layerCountError.textContent = layerCount.value.trim() === ""
+          ? t("requiredLayerCount")
+          : t("invalidLayerCount");
+      }
+      renderImportStatus();
+      layerRows.querySelectorAll(".needs-check").forEach((element) => {
+        element.title = t("needsCheck");
+      });
+      const emptyMessage = layerRows.querySelector(".empty-state");
+      if (emptyMessage) emptyMessage.textContent = t("invalidLayerMessage");
+      updateResults();
+    }
+
+    function foilLimits(nominal) {
+      if (!appConfig || !appConfig.foilLimits) return null;
+      const limits = appConfig.foilLimits;
+      return limits[nominal] ? limits[nominal].slice() : null;
+    }
+
+    function coreTolerance(spec, grade) {
+      const specMm = spec * 25.4 / 1000;
+      const coreConfig = appConfig.coreTolerance;
+      const boundaryEpsilon = 1e-10;
+      let tolerance = grade === 1 ? coreConfig.defaults.grade1 : coreConfig.defaults.grade2;
+      if (specMm <= coreConfig.fallbackAboveMm + boundaryEpsilon) {
+        const band = [...coreConfig.rows].reverse().find((row) => specMm + boundaryEpsilon >= row.minMm) || coreConfig.rows[0];
+        tolerance = grade === 1 ? band.grade1 : band.grade2;
+      }
+
+      return {
+          min: ((specMm - tolerance) * 1000) / 25.4,
+          max: ((specMm + tolerance) * 1000) / 25.4
+      };
+    }
+
+    function ppLimits(spec, adjacentFoilOz) {
+      const ppConfig = appConfig.pp || defaultConfig.pp;
+      if (mi10.value === "Yes") {
+        return {
+          min: spec * (ppConfig.mi10?.minMultiplier ?? 0.9),
+          max: spec * (ppConfig.mi10?.maxMultiplier ?? 1.1)
+        };
+      }
+
+      if (impedance.value === "Yes" && adjacentFoilOz < ppConfig.foilCutoffOz) {
+        if (spec <= ppConfig.lowSpecMax) return { min: spec - ppConfig.impedance.lowSpec.minOffset, max: spec + ppConfig.impedance.lowSpec.maxOffset };
+        if (spec <= ppConfig.midSpecMax) return { min: spec - ppConfig.impedance.midSpec.minOffset, max: spec + ppConfig.impedance.midSpec.maxOffset };
+        return {
+          min: spec * ppConfig.impedance.fallback.minMultiplier,
+          max: spec * ppConfig.impedance.fallback.maxMultiplier
+        };
+      }
+
+      return {
+        min: spec * ppConfig.default.minMultiplier,
+        max: spec * ppConfig.default.maxMultiplier
+      };
+    }
+
+    function formatNumber(value) {
+      return Number.isFinite(value)
+        ? value.toLocaleString(language === "zh" ? "zh-CN" : "th-TH", { maximumFractionDigits: 4 })
+        : "—";
+    }
+
+    function makeLayerList(count) {
+      const layers = [{ type: "outer", name: "L1", position: 1 }];
+      layers.push(count === 2
+        ? { type: "core", name: "Core" }
+        : { type: "pp", name: "PP", adjacentFoilPosition: 2 });
+
+      for (let position = 2; position < count; position += 1) {
+        layers.push({ type: "foil", name: `L${position}`, position });
+        layers.push({
+          type: position % 2 === 0 ? "core" : "pp",
+          name: position % 2 === 0 ? "Core" : "PP",
+          adjacentFoilPosition: position % 2 === 0 ? undefined : position
+        });
+      }
+
+      layers.push({ type: "outer", name: `L${count}`, position: count });
+      return layers;
+    }
+
+    function createFoilSelect(name, initialValue = "") {
+      const select = document.createElement("select");
+      select.dataset.field = "foil-spec";
+      select.setAttribute("aria-label", `${name} ${t("foil")}`);
+      populateFoilSelect(select, initialValue);
+      select.addEventListener("change", updateResults);
+      return select;
+    }
+
+    function populateFoilSelect(select, initialValue = select.value) {
+      select.replaceChildren();
+      const placeholder = document.createElement("option");
+      placeholder.value = "";
+      placeholder.disabled = true;
+      placeholder.textContent = "";
+      select.append(placeholder);
+      Object.keys(appConfig.foilLimits).map(Number).sort((a, b) => a - b).forEach((oz) => {
+        const option = document.createElement("option");
+        option.value = String(oz);
+        option.textContent = `${oz} oz`;
+        select.append(option);
+      });
+      select.value = Object.prototype.hasOwnProperty.call(appConfig.foilLimits, initialValue)
+        ? String(initialValue)
+        : "";
+    }
+
+    function refreshFoilSelectors() {
+      populateFoilSelect(foilSpec);
+      layerRows.querySelectorAll('select[data-field="foil-spec"]').forEach((select) => {
+        populateFoilSelect(select);
+      });
+    }
+
+    function updateFoilSpecCells(initialValue = "", perLayerValues = null) {
+      layerRows.querySelectorAll('tr[data-type="foil"]').forEach((row) => {
+        const specCell = row.children[1];
+        specCell.replaceChildren();
+        specCell.className = "subtle";
+
+        if (foilSame.checked) {
+          specCell.textContent = t("sharedSpec");
+        } else {
+          const layerValue = perLayerValues?.[row.dataset.layerPosition] ?? initialValue;
+          specCell.append(createFoilSelect(row.dataset.layerName, layerValue));
+        }
+      });
+    }
+
+    function createInput(label, attributes) {
+      const input = document.createElement("input");
+      input.type = "number";
+      input.step = "any";
+      input.setAttribute("aria-label", label);
+      Object.entries(attributes).forEach(([key, value]) => input.setAttribute(key, value));
+      input.addEventListener("input", () => {
+        const syncOuterField = input.dataset.syncOuterField;
+        if (syncOuterField) {
+          layerRows.querySelectorAll(`tr[data-type="outer"] [data-field="${syncOuterField}"]`)
+            .forEach((outerInput) => {
+              if (outerInput !== input) outerInput.value = input.value;
+            });
+        }
+        updateResults();
+      });
+      return input;
+    }
+
+    function addRowCell(row, content) {
+      const cell = document.createElement("td");
+      if (content instanceof Node) cell.append(content);
+      else cell.textContent = content;
+      row.append(cell);
+      return cell;
+    }
+
+    function renderLayers() {
+      savedPerLayerFoilValues = {};
+      const count = layerCount.value.trim() === "" ? NaN : Number(layerCount.value);
+      if (!Number.isInteger(count) || count < 2 || count % 2 !== 0) {
+        layerCount.setAttribute("aria-invalid", "true");
+        layerCountError.textContent = layerCount.value.trim() === ""
+          ? t("requiredLayerCount")
+          : t("invalidLayerCount");
+        layerRows.replaceChildren();
+        const row = document.createElement("tr");
+        const cell = document.createElement("td");
+        cell.colSpan = 5;
+        cell.className = "empty-state";
+        cell.textContent = t("invalidLayerMessage");
+        row.append(cell);
+        layerRows.append(row);
+        return;
+      }
+
+      layerCount.removeAttribute("aria-invalid");
+      layerCountError.textContent = "";
+      layerRows.replaceChildren();
+      const layers = importedLayers && importedLayers.filter((layer) => isCopperType(layer.type)).length === count
+        ? importedLayers
+        : makeLayerList(count);
+
+      layers.forEach((layer, index) => {
+        const row = document.createElement("tr");
+        row.className = `layer-${isCopperType(layer.type) ? "copper" : layer.type}`;
+        row.dataset.type = layer.type;
+        row.dataset.layerName = layer.name;
+        if (layer.position !== undefined) {
+          row.dataset.layerPosition = String(layer.position);
+        }
+        if (layer.adjacentFoilPosition !== undefined) {
+          row.dataset.adjacentFoilPosition = String(layer.adjacentFoilPosition);
+        }
+        if (Number.isFinite(layer.oz)) {
+          row.dataset.oz = String(layer.oz);
+        }
+
+        const name = document.createElement("div");
+        name.className = "layer-name";
+        name.textContent = layerTitle(layer.type, layer.name);
+        const nameCell = addRowCell(row, name);
+
+        const specCell = document.createElement("td");
+        if (layer.type === "outer" || layer.type === "cu-spec") {
+          const syncOuter = layer.type === "outer";
+          const min = createInput(`${layer.name} spec min`, {
+            placeholder: t("minRequired"), "data-field": "spec-min", required: "",
+            ...(syncOuter ? { "data-sync-outer-field": "spec-min" } : {})
+          });
+          const max = createInput(`${layer.name} spec max`, {
+            placeholder: t("maxOptional"), "data-field": "spec-max",
+            ...(syncOuter ? { "data-sync-outer-field": "spec-max" } : {})
+          });
+          const inputs = document.createElement("div");
+          inputs.className = "spec-range";
+          inputs.append(min, max);
+          specCell.append(inputs);
+        } else if (layer.type === "foil") {
+          if (foilSame.checked) {
+            specCell.textContent = t("sharedSpec");
+          } else {
+            specCell.append(createFoilSelect(layer.name));
+          }
+          specCell.className = "subtle";
+        } else {
+          const spec = createInput(`${t(layer.type)} ${t("enterSpec")}`, {
+            placeholder: t("enterSpec"), "data-field": "spec"
+          });
+          specCell.append(spec);
+        }
+        row.append(specCell);
+
+        const range = document.createElement("td");
+        range.className = "range";
+        range.dataset.range = "";
+        range.textContent = "—";
+        row.append(range);
+
+        const actual = createInput(`${layerTitle(layer.type, layer.name)} ${t("enterActual")}`, {
+          placeholder: t("enterActual"), "data-field": "actual"
+        });
+        addRowCell(row, actual);
+
+        const result = document.createElement("span");
+        result.className = "result";
+        result.dataset.result = "";
+        result.textContent = t("wait");
+        addRowCell(row, result);
+
+        row.dataset.rowIndex = String(index);
+        layerRows.append(row);
+      });
+
+      applyLanguage();
+    }
+
+    function adjacentCopperOz(position) {
+      const copperRow = layerRows.querySelector(`tr[data-layer-position="${position}"]`);
+      if (!copperRow) return NaN;
+      if (copperRow.dataset.type === "foil") {
+        return foilSame.checked
+          ? Number(foilSpec.value)
+          : Number(copperRow.querySelector('[data-field="foil-spec"]')?.value);
+      }
+      return copperRow.dataset.oz === undefined ? NaN : Number(copperRow.dataset.oz);
+    }
+
+    function readNumber(row, field) {
+      const input = row.querySelector(`[data-field="${field}"]`);
+      if (!input || input.value.trim() === "") return null;
+      const value = Number(input.value);
+      return Number.isFinite(value) ? value : null;
+    }
+
+    function updateResults() {
+      const foilLayerSpecs = [...layerRows.querySelectorAll('select[data-field="foil-spec"]')];
+      const layerCountValid = Number.isInteger(Number(layerCount.value))
+        && Number(layerCount.value) >= 2
+        && Number(layerCount.value) % 2 === 0;
+      const settingsReady = layerCountValid
+        && mi10.value !== ""
+        && impedance.value !== ""
+        && cpk.value !== ""
+        && (foilSame.checked
+          ? foilSpec.value !== ""
+          : foilLayerSpecs.every((select) => select.value !== ""));
+      setupStatus.hidden = settingsReady;
+
+      const sharedFoilRange = foilSame.checked ? foilLimits(Number(foilSpec.value)) : null;
+      foilRange.textContent = sharedFoilRange
+        ? `${formatNumber(sharedFoilRange[0])} – ${formatNumber(sharedFoilRange[1])}`
+        : "";
+
+      layerRows.querySelectorAll("tr").forEach((row) => {
+        const type = row.dataset.type;
+        const rangeCell = row.querySelector("[data-range]");
+        const result = row.querySelector("[data-result]");
+        if (!type || !rangeCell || !result) return;
+        const numericInputs = [...row.querySelectorAll('input[type="number"][data-field]')];
+        numericInputs.forEach((input) => input.setCustomValidity(""));
+        const negativeInput = numericInputs.find(
+          (input) => input.value.trim() !== "" && Number(input.value) < 0
+        );
+        let min = null;
+        let max = null;
+        let error = "";
+
+        if (negativeInput) {
+          error = t("negative");
+          negativeInput.setCustomValidity(error);
+        } else if (!settingsReady) {
+          rangeCell.textContent = "";
+          result.textContent = "";
+          result.className = "result";
+          return;
+        } else if (type === "outer" || type === "cu-spec") {
+          min = readNumber(row, "spec-min");
+          max = readNumber(row, "spec-max");
+          if (min !== null && max !== null && min > max) error = t("minGreaterMax");
+          else if (min !== null && max === null) max = Infinity;
+        } else if (type === "foil") {
+          const selectedFoil = foilSame.checked
+            ? Number(foilSpec.value)
+            : Number(row.querySelector('[data-field="foil-spec"]')?.value);
+          const limits = foilLimits(selectedFoil);
+          if (limits) [min, max] = limits;
+        } else {
+          const spec = readNumber(row, "spec");
+          const explicitTolerance = readNumber(row, "tol");
+          if (spec !== null && explicitTolerance !== null) {
+            min = Math.round((spec - explicitTolerance) * 1e6) / 1e6;
+            max = Math.round((spec + explicitTolerance) * 1e6) / 1e6;
+          } else if (spec !== null) {
+            if (type === "pp") {
+              const adjacentFoilOz = adjacentCopperOz(row.dataset.adjacentFoilPosition);
+              ({ min, max } = ppLimits(spec, adjacentFoilOz));
+            } else {
+              ({ min, max } = coreTolerance(spec, Number(cpk.value)));
+            }
+          }
+        }
+
+        rangeCell.textContent = min !== null && max !== null
+          ? `${formatNumber(min)} – ${Number.isFinite(max) ? formatNumber(max) : t("noMax")}`
+          : "";
+
+        const actual = readNumber(row, "actual");
+        result.className = "result";
+        if (error) {
+          result.textContent = error;
+          result.classList.add("invalid");
+        } else if (type === "foil" && (foilSame.checked ? !sharedFoilRange : min === null)) {
+          result.textContent = "";
+        } else if (min === null || max === null || actual === null) {
+          result.textContent = t("wait");
+        } else if (actual < min) {
+          result.textContent = t("under");
+          result.classList.add("fail");
+        } else if (actual > max) {
+          result.textContent = t("over");
+          result.classList.add("fail");
+        } else {
+          result.textContent = t("acc");
+          result.classList.add("pass");
+        }
+      });
+    }
+
+    // true: GitHub (online) version may load Tesseract.js from the internet when the built-in reader is unsure.
+    const ONLINE_OCR = true;
+    const TESSERACT_URL = "https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js";
+    let ocrWorkerPromise = null;
+    let ocrQueue = Promise.resolve();
+    let importRunId = 0;
+
+    function setImportStatus(key, params = {}, level = "") {
+      importStatusState = key ? { key, params, level } : null;
+      renderImportStatus();
+    }
+
+    function renderImportStatus() {
+      importStatus.className = "import-status";
+      if (!importStatusState) {
+        importStatus.textContent = "";
+        return;
+      }
+      const { key, params, level } = importStatusState;
+      importStatus.textContent = t(key).replace(/\{(\w+)\}/g, (_, name) => String(params[name] ?? ""));
+      if (level) importStatus.classList.add(level);
+    }
+
+    function resetImport() {
+      importRunId += 1;
+      importedLayers = null;
+      setImportStatus(null);
+      sourceImage.hidden = true;
+      if (sourceImageImg.src.startsWith("blob:")) URL.revokeObjectURL(sourceImageImg.src);
+      sourceImageImg.removeAttribute("src");
+    }
+
+    function markCheck(element) {
+      element.classList.add("needs-check");
+      element.title = t("needsCheck");
+    }
+
+    function clearCheck(event) {
+      const element = event.target;
+      if (element.classList && element.classList.contains("needs-check")) {
+        element.classList.remove("needs-check");
+        element.removeAttribute("title");
+      }
+    }
+
+    function loadImageElement(url) {
+      return new Promise((resolve, reject) => {
+        const image = new Image();
+        image.onload = () => resolve(image);
+        image.onerror = () => reject(new Error("image"));
+        image.src = url;
+      });
+    }
+
+    // 1 = copper (brown), 2 = core (yellow), 3 = PP (green), 0 = anything else
+    function colorClass(r, g, b) {
+      const max = Math.max(r, g, b);
+      const min = Math.min(r, g, b);
+      const delta = max - min;
+      if (max < 90 || delta < max * 0.12) return 0;
+      let hue = max === r ? ((g - b) / delta) % 6 : max === g ? (b - r) / delta + 2 : (r - g) / delta + 4;
+      hue *= 60;
+      if (hue < 0) hue += 360;
+      if (hue >= 15 && hue < 45) return 1;
+      if (hue >= 45 && hue < 75) return 2;
+      if (hue >= 80 && hue < 170) return 3;
+      return 0;
+    }
+
+    // Pass 1 finds the layer bars (long same-colour spans, joining across narrow arrows / drill marks).
+    // Pass 2 classifies each row by which layer colour covers most of the bar width,
+    // so drill bars and arrows in the gaps between layers are not read as layers.
+    function findColorSegments(data, width, height) {
+      // Short coloured runs are text anti-aliasing (ClearType), not layer bars.
+      const minRun = Math.max(4, Math.round(width * 0.012));
+      const joinGap = Math.max(12, Math.round(width * 0.03));
+      const classes = new Uint8Array(width * height);
+      for (let index = 0; index < width * height; index += 1) {
+        classes[index] = colorClass(data[index * 4], data[index * 4 + 1], data[index * 4 + 2]);
+      }
+      const spans = [];
+      for (let y = 0; y < height; y += 1) {
+        const open = {};
+        let best = null;
+        let runClass = 0;
+        let runStart = 0;
+        for (let x = 0; x <= width; x += 1) {
+          const colour = x < width ? classes[y * width + x] : 0;
+          if (colour === runClass) continue;
+          if (runClass && x - runStart >= minRun) {
+            const span = open[runClass];
+            if (span && runStart - span.x1 - 1 <= joinGap) span.x1 = x - 1;
+            else open[runClass] = { cls: runClass, x0: runStart, x1: x - 1 };
+            const current = open[runClass];
+            if (!best || current.x1 - current.x0 > best.x1 - best.x0) best = { ...current };
+          }
+          runClass = colour;
+          runStart = x;
+        }
+        spans[y] = best;
+      }
+      const found = spans.filter(Boolean);
+      if (!found.length) return [];
+      const middle = (values) => values.slice().sort((a, b) => a - b)[Math.floor(values.length / 2)];
+      const medianLength = middle(found.map((span) => span.x1 - span.x0 + 1));
+      const strong = found.filter((span) => span.x1 - span.x0 + 1 >= Math.max(8, medianLength * 0.6));
+      if (!strong.length) return [];
+      const barX0 = middle(strong.map((span) => span.x0));
+      const barX1 = middle(strong.map((span) => span.x1));
+      const barWidth = barX1 - barX0 + 1;
+      if (barWidth < 8) return [];
+
+      const segments = [];
+      for (let y = 0; y < height; y += 1) {
+        const counts = [0, 0, 0, 0];
+        for (let x = barX0; x <= barX1; x += 1) counts[classes[y * width + x]] += 1;
+        let cls = 1;
+        if (counts[2] > counts[cls]) cls = 2;
+        if (counts[3] > counts[cls]) cls = 3;
+        if (counts[cls] < barWidth * 0.4) continue;
+        const span = spans[y];
+        const right = span && span.cls === cls ? Math.min(span.x1, barX1 + Math.round(barWidth * 0.12)) : barX1;
+        const last = segments[segments.length - 1];
+        if (last && last.cls === cls) {
+          last.y1 = y;
+          last.x1 = Math.max(last.x1, right);
+        } else {
+          segments.push({ cls, y0: y, y1: y, x0: barX0, x1: right });
+        }
+      }
+      if (!segments.length) return [];
+      // Drop thin colour fringes (e.g. JPEG blending where brown meets green), then re-join what they split.
+      const fringeHeight = Math.floor(middle(segments.map((segment) => segment.y1 - segment.y0 + 1)) * 0.15);
+      const cleaned = [];
+      segments.filter((segment) => segment.y1 - segment.y0 + 1 > fringeHeight).forEach((segment) => {
+        const last = cleaned[cleaned.length - 1];
+        if (last && last.cls === segment.cls) {
+          last.y1 = segment.y1;
+          last.x1 = Math.max(last.x1, segment.x1);
+        } else {
+          cleaned.push({ ...segment });
+        }
+      });
+      return cleaned;
+    }
+
+    // Flat list top to bottom: copper, then one or more dielectric layers (PP / Core), then copper ...
+    // Consecutive PP sheets become one PP layer; a Core between PP sheets without copper stays its own layer.
+    function buildStack(segments) {
+      const items = segments.map((segment) => (segment.cls === 1
+        ? { kind: "cu", y0: segment.y0, y1: segment.y1 }
+        : { kind: "diel", type: segment.cls === 2 ? "core" : "pp", y0: segment.y0, y1: segment.y1 }));
+      const valid = items.length >= 3
+        && items[0].kind === "cu"
+        && items[items.length - 1].kind === "cu"
+        && items.every((item, index) => index === 0 || item.kind === "diel" || items[index - 1].kind === "diel");
+      return valid ? items : null;
+    }
+
+    // Copper on a core is judged by oz; other inner copper (PP on both sides) has its own spec (Min, no Max), like the outer layers.
+    function layersFromStack(items) {
+      const copperCount = items.filter((item) => item.kind === "cu").length;
+      let position = 0;
+      return items.map((item, index) => {
+        const above = items[index - 1];
+        const below = items[index + 1];
+        if (item.kind === "cu") {
+          position += 1;
+          const onCore = [above, below].some((neighbour) => neighbour && neighbour.type === "core");
+          const type = position === 1 || position === copperCount ? "outer" : onCore ? "foil" : "cu-spec";
+          return { type, name: `L${position}`, position, item };
+        }
+        let adjacentFoilPosition;
+        if (item.type === "pp") {
+          const touchesAbove = above && above.kind === "cu";
+          const touchesBelow = below && below.kind === "cu";
+          if (touchesAbove && touchesBelow) adjacentFoilPosition = position === 1 ? 2 : position;
+          else adjacentFoilPosition = touchesBelow ? position + 1 : position;
+        }
+        return { type: item.type, name: item.type === "core" ? "Core" : "PP", adjacentFoilPosition, item };
+      });
+    }
+
+    function findTextColumns(data, width, startX, endX, y0, y1, minGap) {
+      const rowCount = y1 - y0 + 1;
+      const base = Math.max(0, startX);
+      const limit = Math.min(width, endX);
+      // Rows that are mostly dark across the area are frame or table lines, not text.
+      const lineRows = new Set();
+      for (let y = y0; y <= y1; y += 1) {
+        let dark = 0;
+        for (let x = base; x < limit; x += 1) if (grayAt(data, width, x, y) < 140) dark += 1;
+        if (limit - base > 8 && dark > (limit - base) * 0.6) lineRows.add(y);
+      }
+      const hasText = [];
+      for (let x = base; x < limit; x += 1) {
+        let dark = 0;
+        for (let y = y0; y <= y1; y += 1) {
+          if (!lineRows.has(y) && grayAt(data, width, x, y) < 140) dark += 1;
+        }
+        hasText.push(dark > 0 && dark < rowCount * 0.8);
+      }
+      const runs = [];
+      let start = null;
+      let end = null;
+      let gap = 0;
+      hasText.concat(new Array(minGap).fill(false)).forEach((text, offset) => {
+        if (text) {
+          if (start === null) start = offset;
+          end = offset;
+          gap = 0;
+        } else if (start !== null) {
+          gap += 1;
+          if (gap >= minGap) {
+            if (end - start >= 2) runs.push({ x0: base + start, x1: base + end });
+            start = null;
+          }
+        }
+      });
+      return runs;
+    }
+
+    // ---------- Built-in number reader (no internet needed) ----------
+    // Recognises characters by comparing them with glyph templates learnt from the stack-up program's font.
+    // Each template: [label, width / line height, ...GLYPH_COLS x GLYPH_ROWS ink levels 0-9].
+    const GLYPH_COLS = 6;
+    const GLYPH_ROWS = 10;
+    const GLYPH_TEMPLATES = [["0",0.75,1,7,6,7,3,0,5,4,2,3,6,1,7,2,0,1,7,2,8,1,0,0,7,3,8,1,0,0,5,4,8,1,0,0,6,4,7,1,0,0,7,3,7,3,0,2,7,1,4,5,2,4,5,0,0,8,9,7,1,0],["0",0.67,0,1,2,2,2,0,0,4,5,4,6,2,1,5,2,1,4,5,3,6,1,0,2,6,4,6,0,0,1,6,4,6,0,0,1,6,3,6,0,0,1,6,2,6,1,0,3,5,1,6,3,1,5,3,0,2,7,7,5,0],["0",0.62,1,5,7,8,6,1,4,5,3,3,5,5,7,3,1,1,3,7,8,2,0,0,2,7,8,2,0,0,1,7,8,2,0,0,1,6,8,2,0,0,2,7,8,3,1,1,2,7,6,4,2,2,4,6,3,6,6,6,5,2],["0",0.67,0,0,0,0,0,0,0,5,7,7,1,0,4,6,2,4,6,0,7,3,0,1,7,2,8,1,0,0,7,3,8,1,0,0,6,4,8,1,0,0,6,3,8,1,0,1,7,2,6,3,1,2,6,1,2,7,6,6,3,0],["0",0.78,0,3,5,4,1,0,2,5,3,4,4,0,3,4,1,2,4,2,4,3,0,1,4,3,5,3,0,1,4,4,4,3,0,1,4,4,4,3,0,1,4,3,3,4,1,2,4,1,2,5,3,4,3,0,0,2,4,3,1,0],["0",0.75,0,4,9,9,6,0,2,5,3,3,5,3,3,5,1,0,4,4,4,4,0,0,3,5,5,4,0,0,3,5,5,4,0,0,2,5,5,4,0,0,3,5,4,5,0,0,4,4,3,5,2,2,5,3,1,5,7,7,5,1],["0",0.88,1,3,7,7,4,0,1,5,3,3,6,2,2,6,1,1,6,2,3,6,0,0,6,3,4,6,0,0,5,4,4,6,0,0,5,4,3,6,1,0,6,3,2,6,1,1,6,2,1,5,4,4,5,1,0,3,9,8,3,0],["0",0.67,0,0,0,0,0,0,0,4,8,8,5,0,2,5,3,2,5,2,4,5,0,0,4,4,5,4,0,0,3,5,5,4,0,0,3,5,5,4,0,0,3,5,4,4,0,0,4,4,3,5,1,1,5,3,1,5,7,7,5,1],["0",0.75,0,5,6,6,1,0,4,5,2,5,5,0,6,3,0,2,7,1,8,1,0,1,8,2,8,1,0,0,7,3,8,1,0,0,6,3,8,1,0,0,7,3,8,1,0,1,8,2,7,3,1,2,7,1,4,6,4,5,4,0],["0",0.56,1,4,5,6,4,0,4,5,3,3,5,5,7,3,1,1,3,7,7,2,0,0,2,7,7,2,0,0,1,6,7,2,0,0,1,6,7,2,0,0,2,7,6,3,1,1,3,6,4,5,4,4,5,3,1,3,3,3,2,0],["0",0.67,0,4,5,5,1,0,3,6,2,4,5,0,6,3,0,2,7,2,8,1,0,0,7,3,8,1,0,0,6,4,8,1,0,0,6,4,8,1,0,0,7,3,7,3,1,2,7,1,4,6,3,4,4,0,0,4,4,4,1,0],["0",0.67,0,1,3,3,2,0,1,5,4,4,5,2,3,5,1,1,5,3,4,4,0,0,4,5,5,4,0,0,3,5,5,4,0,0,3,5,5,4,0,0,3,5,4,4,0,0,4,4,2,6,2,2,5,2,0,3,6,6,3,0],[".",0.12,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,3,3,3,3,3,3,6,6,6,6,6,6,6,6,6,6,6,6],[".",0.25,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,1,1,1,3,3,3,3,3,3,7,7,7],[".",0.22,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,2,2,2,4,4,4,7,7,7,2,2,2,3,3,3],[".",0.25,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,0,0,0,3,3,3,2,2,2,7,7,7,4,4,4],[".",0.25,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,4,4,4,2,2,2,6,6,6,3,3,3,5,5,5,3,3,3],[".",0.25,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,3,3,3,3,3,3,6,6,6,3,3,3,7,7,7],[".",0.11,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,1,1,1,6,6,6,6,6,6,4,4,4,4,4,4],[".",0.12,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,1,1,1,3,3,3,3,3,3,7,7,7,7,7,7],[".",0.22,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,1,1,1,5,5,5,4,4,4,6,6,6,4,4,4],[".",0.22,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,2,2,1,1,1,6,6,6,4,4,4,3,3,3,2,2,2],[".",0.25,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,2,2,2,2,2,4,4,4,4,4,4,5,5,5,7,7,7],[".",0.22,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,2,2,2,4,4,4,7,7,7,3,3,3,5,5,5],["5",0.62,6,7,6,6,5,2,6,4,2,2,1,0,5,3,1,0,0,0,6,4,3,2,1,0,6,8,8,8,5,0,0,0,0,2,5,5,0,0,0,1,4,6,2,0,0,2,5,5,4,3,2,4,5,3,7,8,9,7,3,0],["5",0.56,0,0,0,0,0,0,3,7,8,8,7,5,3,6,4,2,2,1,3,5,2,0,0,0,3,6,5,4,3,1,2,4,4,4,4,4,0,0,0,1,3,7,1,0,0,0,2,6,2,1,1,1,3,6,4,6,7,6,6,3],["5",0.67,1,4,5,5,4,1,2,6,3,2,2,0,2,6,1,0,0,0,2,6,2,2,1,0,1,5,4,4,4,1,0,2,2,3,5,3,0,0,0,0,5,4,1,1,1,1,5,3,3,4,3,3,5,1,1,4,4,4,1,0],["5",0.75,7,9,9,7,2,0,6,3,2,2,1,0,6,1,0,0,0,1,6,3,2,1,0,2,7,7,6,4,0,3,0,1,1,7,3,3,0,0,0,5,5,2,1,0,0,5,4,2,3,2,2,6,3,1,6,6,6,5,1,0],["5",0.62,2,6,7,7,7,5,3,5,4,2,2,1,3,5,2,0,0,0,3,6,3,1,1,0,3,6,6,5,4,2,1,1,2,3,4,6,0,0,0,1,2,6,1,0,0,0,2,6,2,2,1,2,3,6,4,5,5,5,5,4],["5",0.56,0,1,1,1,0,0,6,6,6,5,4,2,6,4,2,1,1,0,5,3,1,0,0,0,6,6,5,4,3,0,3,4,5,5,5,2,0,0,0,2,5,5,1,0,0,2,4,5,3,1,1,3,6,4,7,8,9,7,3,0],["5",0.56,2,3,4,4,3,2,5,6,4,3,3,2,6,5,2,1,1,0,6,5,2,1,1,0,4,5,4,4,4,2,2,3,3,4,5,5,0,0,0,1,4,8,1,1,0,1,4,7,6,3,2,4,6,4,4,5,5,5,3,0],["5",0.62,5,6,6,6,4,1,6,3,2,2,1,0,6,2,1,0,0,0,6,3,1,1,0,0,6,5,4,3,2,0,2,3,3,4,5,2,1,1,1,3,5,4,0,0,0,2,5,4,2,1,1,3,5,3,5,4,4,5,5,1],["5",0.75,2,7,6,5,4,1,2,6,2,1,1,0,2,6,1,0,0,0,2,6,2,2,1,0,2,6,7,7,5,1,0,0,0,1,6,4,0,0,0,0,5,4,2,1,0,1,6,3,3,3,2,3,6,2,2,7,8,7,2,0],["5",0.62,5,8,9,9,8,4,5,6,4,2,2,1,5,5,2,0,0,0,5,5,3,2,1,0,5,7,7,6,5,0,0,0,0,2,5,7,0,0,0,1,4,8,1,0,0,1,4,8,4,2,2,3,5,6,6,7,7,6,5,2],["5",0.62,3,7,7,7,7,5,3,6,4,2,2,1,3,5,2,0,0,0,3,6,4,2,2,1,3,7,8,8,7,3,0,0,0,1,3,7,0,0,0,0,2,6,2,1,0,1,2,6,3,3,2,3,4,5,4,7,8,8,6,2],["5",0.62,7,8,9,8,6,2,6,3,2,2,2,0,6,2,0,0,0,0,6,3,2,1,1,0,7,7,6,5,3,0,0,0,1,3,6,3,0,0,0,2,5,4,1,0,0,2,5,4,2,2,2,3,5,2,6,6,6,5,3,1],["o",0.62,0,0,0,0,0,0,0,0,0,0,0,0,0,2,3,4,3,1,1,5,5,6,5,3,6,5,2,1,4,8,8,2,0,0,2,7,8,2,0,0,2,7,7,4,1,1,2,7,5,5,3,3,4,5,0,6,8,8,6,1],["o",0.67,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,0,0,1,4,4,5,4,1,4,4,2,3,5,2,6,3,0,0,5,3,6,2,0,0,5,4,5,3,1,1,5,3,3,6,3,4,5,1,0,3,3,3,1,0],["o",0.75,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,0,0,2,3,3,3,1,1,5,5,4,7,3,3,6,1,0,2,6,3,6,0,0,2,6,3,6,1,0,2,6,2,6,2,1,4,5,1,5,6,5,6,2],["o",0.62,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,1,0,1,2,3,3,3,1,3,5,5,5,6,5,8,3,1,0,2,8,8,2,0,0,2,8,8,3,0,0,2,8,7,4,2,2,3,7,4,6,5,5,5,4],["o",0.75,0,0,0,0,0,0,0,0,0,0,0,0,0,2,4,4,4,1,1,4,6,6,6,2,2,6,1,0,4,6,3,5,0,0,2,6,3,5,0,0,2,6,2,6,2,1,4,5,1,5,4,2,5,3,0,2,5,5,4,0],["o",0.75,0,0,0,0,0,0,0,0,0,0,0,0,0,2,3,3,1,0,1,5,5,5,4,0,4,6,0,2,7,2,6,2,0,0,5,4,6,2,0,0,5,4,6,3,0,1,6,3,4,6,2,3,5,1,0,7,9,8,3,0],["o",0.56,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,4,4,5,4,2,5,4,3,3,4,6,8,3,1,0,2,8,8,2,0,0,2,8,8,3,1,1,3,7,5,5,4,4,5,5,0,3,4,4,3,0],["o",0.75,0,0,0,0,0,0,0,0,0,0,0,0,0,2,3,4,2,0,1,4,5,6,5,1,3,6,1,1,6,4,5,4,0,0,3,5,5,4,0,0,3,5,4,5,0,0,4,4,3,6,3,2,5,3,0,5,8,8,4,0],["o",0.67,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,3,5,5,4,0,2,5,4,4,5,3,4,5,0,0,4,5,4,4,0,0,3,5,4,4,0,0,4,4,2,6,2,2,5,2,0,3,6,6,3,0],["o",0.75,0,0,0,0,0,0,0,0,0,0,0,0,0,1,2,2,1,0,1,3,4,4,3,0,3,6,3,4,6,1,6,2,0,0,5,3,6,2,0,0,5,4,6,3,0,0,5,3,5,4,1,2,5,2,2,7,6,6,4,0],["o",0.75,0,0,0,0,0,0,0,0,0,0,0,0,0,1,3,3,2,0,0,3,5,4,5,1,1,6,3,1,6,5,3,5,0,0,2,6,3,5,0,0,2,6,3,6,1,0,3,6,2,6,3,2,5,4,0,4,8,8,6,1],["o",0.75,0,0,0,0,0,0,0,0,0,0,0,0,0,1,2,2,1,0,0,3,4,4,4,1,2,6,3,3,6,3,4,4,0,0,3,5,4,4,0,0,3,5,4,5,0,0,4,5,3,5,2,2,5,3,1,5,7,6,5,1],["z",0.62,0,0,0,0,0,0,0,0,0,0,0,0,2,3,4,4,3,1,2,5,6,6,6,2,0,0,1,4,6,1,0,1,5,5,2,0,0,3,5,3,1,0,2,5,4,2,0,0,3,6,4,3,2,1,4,8,9,8,7,4],["z",0.33,0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,1,1,1,4,4,4,4,6,6,2,2,5,5,7,7,1,1,5,5,4,4,3,3,6,6,1,1,5,5,4,4,1,1,7,7,4,4,3,3,3,3,3,3,3,3],["z",0.5,0,0,0,0,0,0,0,0,0,0,0,0,1,1,2,2,2,2,2,3,4,4,5,5,1,2,3,4,6,8,0,0,0,7,5,4,0,1,3,6,4,1,1,3,5,4,2,0,2,5,7,3,2,2,4,6,8,7,6,6],["z",0.44,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,5,5,5,6,4,2,3,4,5,8,5,2,1,2,4,5,3,1,2,4,5,2,1,0,5,5,4,1,0,0,7,5,3,2,1,1,6,6,6,6,5,3],["z",0.5,0,0,0,0,0,0,0,0,0,0,0,0,4,4,4,4,3,2,6,6,7,8,6,4,0,1,2,7,4,1,1,3,6,4,2,0,3,4,6,2,1,0,6,5,4,1,0,0,7,5,4,2,2,1,6,6,6,6,5,4],["z",0.5,0,0,0,0,0,0,0,0,0,0,0,0,3,3,3,3,3,2,4,5,5,6,6,5,0,0,0,5,5,5,0,1,3,6,4,1,1,3,6,4,2,0,4,5,6,2,1,0,7,6,6,3,2,2,8,9,9,9,8,7],["z",0.5,0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,1,1,1,3,3,3,4,3,3,4,4,4,7,6,5,0,1,1,6,4,2,0,2,5,5,3,1,2,4,6,3,1,0,5,6,7,2,1,1,8,7,7,5,4,4],["z",0.5,0,0,0,0,0,0,0,0,0,0,0,0,2,3,4,4,4,4,3,4,6,7,7,8,0,0,0,3,5,7,0,1,1,7,5,2,0,2,4,5,3,1,2,4,6,2,1,0,3,5,6,2,2,2,4,6,7,7,7,7],["z",0.44,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,3,4,5,5,5,1,2,3,6,6,6,0,1,1,6,5,3,0,2,4,6,3,1,2,4,7,2,1,1,4,5,6,3,3,3,2,3,4,4,4,4],["z",0.5,0,0,0,0,0,0,0,0,0,0,0,0,2,2,2,2,2,1,4,4,4,5,4,2,2,3,3,8,5,3,0,2,4,5,3,0,1,3,5,3,1,0,4,4,5,1,1,0,6,5,5,2,1,1,9,8,7,7,6,5],["z",0.5,0,0,0,0,0,0,0,0,0,0,0,0,3,3,3,3,2,1,5,5,5,7,5,3,0,1,1,8,5,2,1,3,5,4,2,0,3,4,5,2,1,0,5,4,4,0,0,0,7,5,4,2,2,1,9,9,9,9,7,5],["z",0.5,0,0,0,0,0,0,0,0,0,0,0,0,4,4,4,4,4,3,6,6,7,8,7,5,0,0,1,5,4,4,0,2,3,6,3,1,1,4,6,3,2,0,4,5,5,1,1,0,7,6,5,2,2,1,7,7,7,7,6,6],["1",0.56,0,0,2,3,2,0,0,5,7,6,3,0,3,6,6,5,3,0,1,2,4,4,3,0,0,0,3,4,3,0,0,0,3,4,3,0,0,0,3,4,3,0,0,1,3,4,3,1,1,2,4,5,5,3,2,4,4,4,4,4],["1",0.5,1,4,6,2,1,0,6,7,8,3,1,0,6,6,7,3,1,0,3,4,5,3,1,0,1,3,5,3,1,0,1,3,5,3,1,0,1,3,5,3,1,0,1,3,5,3,1,0,2,4,6,4,3,1,6,7,8,7,6,6],["1",0.5,2,4,6,6,3,0,6,6,6,6,3,0,4,4,5,6,3,0,1,2,3,6,3,0,0,1,3,6,3,0,0,1,3,6,3,0,0,1,3,6,3,0,0,1,3,6,3,0,2,3,4,7,4,2,8,9,9,9,9,9],["1",0.56,0,0,0,0,0,0,0,3,6,5,0,0,3,6,7,5,1,0,3,4,6,5,1,0,1,2,5,5,1,0,0,1,5,5,1,0,0,1,5,5,1,0,0,1,5,5,1,0,1,2,6,5,1,1,6,8,9,9,8,5],["1",0.78,0,0,0,0,0,0,3,0,2,6,2,0,1,2,5,7,2,0,0,1,3,6,2,0,0,0,1,5,2,0,0,0,1,5,2,0,0,0,1,5,2,0,0,0,1,5,2,0,0,0,2,5,3,1,0,3,8,9,8,4],["1",0.44,0,0,0,0,0,0,0,2,4,6,3,0,4,6,7,7,4,0,4,4,4,7,4,0,1,2,2,7,4,0,0,1,2,7,4,0,0,1,2,7,4,0,0,1,2,7,4,0,1,2,3,8,4,1,6,6,7,9,8,7],["1",0.5,0,2,3,5,3,0,4,6,7,7,4,0,5,5,6,7,4,0,4,3,3,7,4,0,0,1,2,7,4,0,0,1,2,7,4,0,0,1,2,7,4,0,0,1,2,7,4,0,1,2,3,8,4,1,3,4,5,8,6,4],["1",0.5,5,6,8,5,3,0,7,6,5,5,3,0,4,4,4,5,3,0,0,2,3,5,3,0,0,2,3,5,3,0,0,2,3,5,3,0,0,2,3,5,3,0,1,2,4,6,3,1,2,3,5,6,4,3,5,5,5,5,5,5],["1",0.62,0,2,5,6,4,0,2,5,6,6,4,0,1,4,5,5,4,0,1,1,3,4,4,0,0,0,2,4,4,0,0,0,2,4,4,0,0,0,2,4,4,0,0,0,2,4,4,0,1,2,4,5,6,2,4,8,9,9,9,9],["1",0.62,1,4,6,5,1,0,3,5,7,5,1,0,2,4,6,5,1,0,1,1,4,4,1,0,0,1,4,4,1,0,0,1,4,4,1,0,0,1,4,4,1,0,0,1,4,4,1,0,1,2,5,5,3,2,5,7,8,8,8,7],["1",0.56,0,0,0,0,0,0,0,2,5,5,3,0,2,5,7,5,3,0,1,3,5,5,3,0,0,1,3,4,3,0,0,0,3,4,3,0,0,0,3,4,3,0,0,0,3,4,3,0,0,1,4,5,4,1,4,8,9,9,8,8],["1",0.44,0,2,4,3,2,0,6,7,8,5,3,0,6,5,5,5,3,0,2,3,3,5,3,0,0,2,3,5,3,0,0,2,3,5,3,0,0,2,3,5,3,0,1,2,4,6,3,1,3,4,5,6,5,3,3,3,3,3,3,3],["2",0.56,0,3,3,3,2,0,4,4,4,5,5,3,2,1,1,2,4,5,0,0,0,1,4,6,0,0,0,2,5,4,0,0,2,4,4,2,0,1,4,4,3,0,1,4,5,3,1,0,5,7,4,2,1,1,5,6,6,6,6,6],["2",0.62,5,5,5,6,4,1,2,1,2,4,5,2,1,0,1,3,5,2,0,0,1,3,5,2,0,0,2,4,5,1,0,2,5,5,2,0,2,5,4,2,0,0,5,5,3,1,0,0,7,4,2,2,2,1,7,7,7,7,7,4],["2",0.75,1,6,9,8,4,0,2,3,2,3,6,1,1,1,0,1,6,2,0,0,0,1,6,2,0,0,0,2,6,1,0,0,0,6,4,0,0,1,4,5,1,0,1,3,5,3,0,0,2,6,5,2,2,1,3,8,7,7,7,4],["2",0.5,5,7,8,8,6,3,3,3,2,3,5,6,1,1,0,1,4,6,0,0,0,1,3,6,0,0,0,2,4,6,0,0,0,6,5,4,0,2,4,6,3,1,3,4,5,3,2,0,6,6,6,2,2,1,8,7,6,6,6,6],["2",0.56,0,0,0,0,0,0,4,7,8,7,4,0,4,2,2,4,6,2,1,0,0,2,5,4,0,0,0,3,6,3,0,0,2,4,5,1,0,1,4,5,3,0,1,4,5,3,0,0,5,5,3,1,1,0,8,8,7,7,6,4],["2",0.62,1,4,6,6,5,2,3,3,2,3,4,5,2,1,1,1,3,6,0,0,0,1,3,6,0,0,0,1,3,6,0,0,0,2,5,4,0,0,2,5,5,1,0,2,5,5,2,0,1,5,6,4,1,1,4,8,6,4,4,4],["2",0.62,3,7,8,7,5,0,4,2,2,4,6,3,2,1,0,2,5,5,0,0,0,2,5,5,0,0,0,3,6,3,0,0,3,5,4,0,0,2,4,4,1,0,2,4,4,2,0,0,5,6,4,3,2,2,8,8,8,8,8,7],["2",0.56,1,5,6,5,3,0,5,3,2,4,6,3,1,1,0,2,5,5,0,0,0,2,5,5,0,0,1,4,6,2,0,1,3,4,4,1,0,3,4,4,1,0,3,6,4,2,1,1,6,6,5,3,3,3,3,3,3,3,3,3],["2",0.62,4,4,4,5,6,3,2,1,1,2,4,5,1,0,0,1,4,6,0,0,0,2,4,5,0,0,1,3,5,3,0,0,3,4,3,0,0,3,5,4,1,0,2,5,5,2,1,0,5,7,4,2,2,2,5,6,6,6,6,6],["2",0.62,2,5,7,7,6,3,2,2,2,3,4,5,1,1,0,1,3,6,0,0,0,1,3,6,0,0,0,2,4,5,0,0,1,3,5,2,0,1,4,5,3,1,1,4,5,3,1,0,3,7,6,3,2,2,5,8,9,9,8,8],["2",0.44,3,4,5,4,3,2,4,3,2,4,5,6,1,1,0,1,3,6,0,0,0,1,3,6,0,0,0,3,4,5,0,1,2,5,4,3,1,3,5,4,3,1,4,6,7,1,1,1,7,5,4,3,3,3,4,4,4,4,4,4],["2",0.62,1,5,6,6,4,0,6,3,2,4,6,4,4,1,1,3,6,6,0,0,0,2,5,6,0,0,0,2,5,5,0,0,2,4,6,1,0,1,4,5,3,0,1,3,5,4,1,0,3,6,5,3,1,1,7,8,6,4,4,4],["m",0.89,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,3,4,4,2,5,2,6,4,6,4,4,4,6,1,5,4,2,6,5,1,4,3,1,6,5,1,4,3,1,6,5,1,4,3,1,6,5,1,4,3,1,6],["m",1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,2,2,1,2,1,3,4,4,4,4,3,4,4,4,5,3,4,4,2,2,3,1,5,4,2,2,3,1,5,4,2,2,3,1,5,4,2,2,3,1,5],["m",1,0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,0,1,0,3,2,3,2,3,2,7,5,7,5,6,5,6,2,4,5,1,6,6,1,4,4,1,6,6,1,3,4,1,6,6,1,3,4,1,6,6,1,3,4,1,6],["m",0.89,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,5,4,5,3,4,3,7,4,6,5,4,6,6,1,4,5,1,6,6,1,3,4,1,6,6,1,3,4,1,6,6,1,3,4,1,6,3,0,2,2,0,3],["m",0.89,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,2,2,1,2,1,5,4,5,4,4,3,6,3,6,4,3,5,5,1,4,3,1,6,5,1,4,3,1,6,5,1,4,3,1,6,5,1,4,3,1,6],["m",1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,4,4,3,5,2,4,4,5,5,4,4,4,3,3,5,2,5,4,2,2,3,1,5,4,2,2,3,1,5,4,2,2,3,1,5,4,2,2,3,1,4],["m",0.89,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,3,3,4,1,4,2,6,4,6,4,4,4,7,2,5,5,2,6,6,1,3,4,1,6,6,1,3,4,1,6,6,1,3,4,1,6,6,1,3,4,1,6],["m",0.89,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,4,4,5,2,5,3,7,4,6,5,5,5,7,2,4,5,2,6,6,1,3,4,1,6,6,1,3,4,1,6,6,1,3,4,1,6,5,1,3,3,1,5],["m",0.89,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,2,3,1,3,1,5,4,5,4,4,4,7,3,5,5,3,6,6,1,3,4,1,6,6,1,3,4,1,6,6,1,3,4,1,6,6,1,3,4,1,6],["m",0.89,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,5,4,6,2,5,3,7,4,6,5,4,5,6,2,4,5,1,6,6,1,3,4,1,6,6,1,3,4,1,6,6,1,3,4,1,6,4,1,2,3,0,4],["m",0.89,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,4,4,5,2,4,2,7,4,6,5,4,5,7,2,4,5,2,6,6,1,3,4,1,6,6,1,3,4,1,6,6,1,3,4,1,6,5,1,3,4,1,6],["i",0.22,0,0,0,0,0,0,4,4,4,6,6,6,2,2,2,3,3,3,2,2,2,4,4,4,3,3,3,6,6,6,3,3,3,6,6,6,3,3,3,6,6,6,3,3,3,6,6,6,3,3,3,6,6,6,3,3,3,6,6,6],["i",0.12,4,4,4,4,4,4,6,6,6,6,6,6,4,4,4,4,4,4,2,2,2,2,2,2,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6],["i",0.11,0,0,0,0,0,0,5,5,5,5,5,5,5,5,5,5,5,5,3,3,3,3,3,3,4,4,4,4,4,4,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6],["i",0.11,3,3,3,3,3,3,6,6,6,6,6,6,2,2,2,2,2,2,4,4,4,4,4,4,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,5,5,5,5,5,5,3,3,3,3,3,3],["i",0.22,0,0,0,0,0,0,5,5,5,5,5,5,3,3,3,3,3,3,3,3,3,4,4,4,4,4,4,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,4,4,4,5,5,5,4,4,4,5,5,5],["i",0.11,1,1,1,1,1,1,6,6,6,6,6,6,3,3,3,3,3,3,4,4,4,4,4,4,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,5,5,5,5,5,5],["i",0.22,0,0,0,0,0,0,5,5,5,4,4,4,5,5,5,4,4,4,3,3,3,3,3,3,3,3,3,4,4,4,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5],["i",0.22,0,0,0,0,0,0,3,3,3,5,5,5,3,3,3,5,5,5,2,2,2,3,3,3,2,2,2,4,4,4,3,3,3,6,6,6,3,3,3,6,6,6,3,3,3,6,6,6,3,3,3,6,6,6,3,3,3,6,6,6],["i",0.11,2,2,2,2,2,2,6,6,6,6,6,6,2,2,2,2,2,2,4,4,4,4,4,4,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,4,4,4,4,4,4],["i",0.11,1,1,1,1,1,1,6,6,6,6,6,6,3,3,3,3,3,3,4,4,4,4,4,4,5,5,5,5,5,5,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,5,5,5,5,5,5],["i",0.11,0,0,0,0,0,0,6,6,6,6,6,6,4,4,4,4,4,4,4,4,4,4,4,4,5,5,5,5,5,5,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6],["i",0.11,2,2,2,2,2,2,6,6,6,6,6,6,2,2,2,2,2,2,4,4,4,4,4,4,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,4,4,4,4,4,4],["n",0.56,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,4,4,4,3,0,6,4,4,4,5,2,6,3,1,2,5,3,4,1,0,2,4,4,4,1,0,2,4,4,4,1,0,2,4,4,4,1,0,2,4,3],["n",0.56,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,2,2,2,1,0,4,4,4,4,4,1,6,3,2,3,5,3,5,1,0,2,4,4,4,1,0,2,4,4,4,1,0,2,4,4,4,1,0,2,4,4],[":",0.22,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,3,3,3,3,3,3,5,5,5,5,5,5,3,3,3,3,3,3,0,0,0,0,0,0,1,1,1,1,1,1,4,4,4,5,5,5,5,5,5,5,5,5],[":",0.22,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,1,1,1,4,4,4,4,4,4,3,3,3,3,3,3,0,0,0,0,0,0,0,0,0,0,0,0,3,3,3,3,3,3,5,5,5,6,6,6],["l",0.22,3,3,3,6,6,6,3,3,3,6,6,6,3,3,3,6,6,6,3,3,3,6,6,6,3,3,3,6,6,6,3,3,3,6,6,6,3,3,3,6,6,6,3,3,3,6,6,6,3,3,3,6,6,6,3,3,3,6,6,6],["l",0.11,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,3,3,3,3,3,3],["l",0.11,4,4,4,4,4,4,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5],["l",0.11,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,4,4,4,4,4,4],["l",0.22,2,2,2,4,4,4,3,3,3,6,6,6,3,3,3,6,6,6,3,3,3,6,6,6,3,3,3,6,6,6,3,3,3,6,6,6,3,3,3,6,6,6,3,3,3,6,6,6,3,3,3,6,6,6,3,3,3,6,6,6],["l",0.11,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5],["l",0.11,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,4,4,4,4,4,4],["l",0.11,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5],["±",0.56,0,0,0,0,0,0,0,0,2,2,1,0,0,0,3,3,2,0,1,2,4,5,3,2,3,4,5,6,5,3,2,3,5,5,4,2,0,0,3,4,2,0,0,1,3,3,2,1,2,3,3,3,3,3,4,4,4,4,4,4],["±",0.67,0,0,0,0,0,0,0,0,1,1,0,0,0,0,4,2,0,0,0,0,5,2,0,0,4,5,7,6,5,2,4,5,7,6,5,2,0,0,5,2,0,0,0,0,4,2,0,0,1,1,2,1,1,0,8,8,8,8,8,2],["±",0.67,0,0,0,0,0,0,0,0,0,0,0,0,0,0,4,2,0,0,0,0,5,2,0,0,3,4,6,5,4,2,3,4,6,5,4,2,0,1,5,2,0,1,0,0,4,2,0,0,1,1,3,2,1,0,6,6,6,6,6,2],["±",0.56,0,0,0,0,0,0,0,0,2,2,1,0,0,0,3,3,2,0,1,1,3,4,2,1,3,4,5,6,5,4,3,3,5,6,4,3,0,0,3,4,2,0,0,1,2,3,2,0,1,1,1,1,1,1,5,6,6,6,6,6],["±",0.62,0,0,0,0,0,0,0,0,2,3,1,0,0,0,3,3,2,0,1,1,4,4,3,1,4,4,6,6,5,4,3,3,5,5,4,3,1,1,3,4,2,1,0,0,3,3,2,0,1,1,3,3,2,1,4,4,4,4,4,4],["±",0.67,0,0,0,0,0,0,0,0,2,1,0,0,0,0,4,2,0,0,0,0,5,2,0,0,3,4,6,5,4,2,3,4,6,5,4,2,0,0,5,2,0,0,0,0,4,2,0,0,1,1,1,1,1,0,6,7,7,7,7,2],["±",0.67,0,0,0,0,0,0,0,0,2,1,0,0,0,0,4,2,0,0,0,0,5,2,0,0,4,4,7,5,4,2,4,4,7,5,4,2,0,0,5,2,0,0,0,0,4,2,0,0,1,1,1,1,1,0,7,8,8,8,8,2],["±",0.67,0,0,0,0,0,0,0,0,0,0,0,0,0,0,4,2,0,0,0,0,5,2,0,0,4,4,6,5,4,2,4,4,6,5,4,2,0,0,5,2,0,0,0,0,4,2,0,0,1,1,3,2,1,0,6,7,7,7,7,2],["±",0.67,0,0,0,0,0,0,0,0,1,0,0,0,0,0,4,2,0,0,0,0,5,2,0,0,4,5,7,6,4,2,4,5,7,6,4,2,0,0,5,2,0,0,0,0,4,2,0,0,1,1,2,2,1,0,7,8,8,8,8,2],["7",0.56,4,5,5,5,5,5,2,2,2,3,4,7,0,0,0,2,4,6,0,0,0,2,5,4,0,0,1,3,5,2,0,0,2,4,4,0,0,1,4,5,2,0,0,2,5,4,1,0,0,3,5,3,0,0,0,2,2,1,0,0],["7",0.67,0,0,0,0,0,0,7,8,8,8,8,3,2,2,2,3,8,2,0,0,0,3,6,0,0,0,1,5,3,0,0,0,2,5,1,0,0,0,4,4,0,0,0,1,6,3,0,0,0,3,6,1,0,0,0,5,4,0,0,0],["7",0.75,8,9,9,9,8,3,2,2,2,4,8,2,0,0,0,4,6,1,0,0,1,6,4,0,0,0,2,7,1,0,0,0,5,4,0,0,0,1,6,2,0,0,0,3,6,1,0,0,0,4,5,0,0,0,1,6,3,0,0,0],["7",0.56,0,0,0,0,0,0,7,7,8,8,8,8,2,2,2,2,4,7,0,0,0,2,4,6,0,0,0,3,5,3,0,0,1,3,5,1,0,0,3,4,3,0,0,1,4,5,2,0,0,2,5,4,1,0,0,4,5,3,0,0],["7",0.75,3,7,7,7,8,6,1,2,2,2,5,4,0,0,0,1,5,2,0,0,0,2,6,1,0,0,0,4,5,0,0,0,1,7,2,0,0,0,4,6,1,0,0,1,6,4,0,0,0,2,7,2,0,0,0,4,6,0,0,0],["7",0.62,6,6,6,6,7,6,1,1,2,3,5,4,0,0,1,3,5,3,0,0,1,4,5,1,0,0,3,5,4,0,0,1,5,5,1,0,0,4,6,4,0,0,1,5,5,3,0,0,2,6,4,1,0,0,4,6,2,0,0,0],["7",0.44,3,3,3,3,3,3,4,4,4,4,6,8,1,1,1,3,5,7,0,0,0,5,5,4,0,1,1,6,4,2,0,2,3,5,3,1,1,3,5,3,2,0,2,4,6,2,1,0,4,4,5,1,0,0,4,3,2,0,0,0],["7",0.62,8,8,8,8,8,8,2,2,2,3,5,7,0,0,0,2,5,6,0,0,1,3,6,3,0,0,1,4,6,1,0,0,3,5,3,0,0,1,4,5,2,0,0,2,5,4,1,0,0,4,5,3,0,0,1,5,4,2,0,0],["7",0.88,4,8,8,8,7,2,1,2,2,4,5,1,0,0,0,3,4,1,0,0,1,4,3,2,0,0,1,5,2,3,0,0,3,5,1,3,0,1,5,4,0,2,0,2,6,3,0,1,0,3,5,1,0,0,0,4,4,0,0,0],["7",0.56,1,2,2,2,2,2,4,4,5,5,5,8,1,1,1,2,4,7,0,0,0,2,5,5,0,0,1,3,5,2,0,0,2,4,4,1,0,0,3,4,3,0,0,1,4,4,1,0,0,3,5,4,1,0,0,4,4,2,0,0],["7",0.62,5,6,6,6,6,6,2,2,2,2,3,7,0,0,0,1,3,7,0,0,0,2,4,5,0,0,1,3,5,2,0,0,2,4,4,1,0,0,3,4,3,0,0,1,4,5,2,0,0,2,5,4,1,0,0,4,5,3,0,0],["7",0.62,5,6,6,6,6,8,1,1,1,2,4,7,0,0,0,2,5,5,0,0,1,3,6,2,0,0,1,4,5,0,0,0,3,5,3,0,0,1,4,4,1,0,0,3,5,4,1,0,0,4,4,3,0,0,1,5,4,1,0,0],["3",0.62,1,4,6,6,5,2,3,3,3,3,4,5,2,1,1,1,3,6,0,1,1,2,3,5,0,3,4,5,5,3,0,2,3,3,4,5,0,0,1,1,3,6,0,0,0,0,2,6,2,1,1,1,3,6,4,4,4,4,5,4],["3",0.56,0,0,0,0,0,0,4,6,7,6,5,1,3,2,2,4,6,3,1,0,0,3,6,3,2,4,5,5,4,1,2,4,5,5,4,2,0,0,0,2,5,5,1,0,0,1,4,5,3,1,1,3,5,4,6,8,8,7,4,0],["3",0.62,4,6,6,6,6,1,3,2,2,4,6,3,1,0,0,3,6,3,1,2,2,4,5,2,4,7,8,6,2,0,0,0,0,3,6,4,0,0,0,2,4,5,2,0,0,2,4,5,4,3,2,4,5,3,6,8,9,7,4,0],["3",0.56,1,5,6,5,4,0,5,3,2,4,6,3,1,1,0,2,5,5,1,2,2,4,5,3,1,3,3,5,5,3,0,2,2,3,5,5,0,0,0,1,3,7,2,1,1,2,4,6,5,4,3,4,5,3,2,3,3,3,2,0],["3",0.62,1,6,8,8,7,3,2,3,2,3,5,5,1,1,0,1,4,6,0,1,2,3,4,5,1,6,8,7,5,2,0,0,0,1,4,7,0,0,0,1,3,7,2,1,0,1,3,7,3,3,2,3,4,6,4,7,8,8,6,3],["3",0.75,1,5,4,5,6,1,1,2,1,2,6,2,0,0,0,1,6,2,0,1,2,3,6,1,0,4,7,6,3,1,0,0,0,1,6,3,0,0,0,0,5,4,2,1,0,1,5,3,3,3,2,2,5,2,1,6,7,6,3,0],["3",0.62,3,6,6,6,4,0,4,3,2,4,6,2,2,1,0,3,6,3,0,1,1,3,5,3,2,4,4,5,5,1,1,2,3,4,6,3,0,1,1,2,4,5,0,0,0,1,4,5,2,1,1,2,4,4,5,4,4,5,5,2],["3",0.56,1,3,3,3,2,0,4,4,4,5,6,2,1,1,1,3,5,3,0,1,1,3,6,2,2,3,4,5,5,2,1,3,3,4,4,3,0,0,0,2,4,5,1,0,0,2,4,5,4,2,2,3,5,3,4,6,6,5,3,0],["3",0.62,2,7,8,8,6,0,4,3,2,4,6,4,3,1,0,3,6,5,0,1,2,3,5,4,1,5,6,6,5,1,0,1,1,3,6,5,0,0,0,1,4,7,1,0,0,1,4,7,3,2,2,3,5,6,6,6,6,6,6,2],["3",0.56,0,3,4,4,3,1,3,4,3,4,5,5,1,1,1,1,3,6,0,1,1,2,4,5,0,2,3,4,5,4,0,2,3,3,4,5,0,0,0,1,2,6,1,1,0,1,2,6,4,3,2,2,4,5,2,4,5,5,4,1],["3",0.62,2,4,5,5,5,4,1,2,1,2,3,5,0,0,0,1,3,5,0,1,2,3,4,5,1,5,6,6,5,3,0,0,0,1,3,6,0,0,0,0,2,6,2,1,0,1,2,6,4,3,2,2,4,5,2,6,7,7,5,2],["3",0.62,3,6,6,6,6,2,3,2,2,3,6,5,1,0,0,3,6,5,0,2,2,4,6,3,2,7,8,7,4,1,0,0,0,2,5,7,0,0,0,1,4,8,3,1,0,1,4,7,6,3,2,3,5,5,5,8,8,7,5,0],["9",0.62,2,5,6,6,4,0,5,3,2,4,5,3,6,2,1,2,5,5,6,1,0,1,3,6,6,2,0,1,3,6,5,6,6,6,6,6,2,2,2,3,4,6,0,0,0,2,4,4,1,1,1,3,5,3,4,4,5,5,4,1],["9",0.56,0,0,0,0,0,0,1,5,6,7,6,3,5,4,3,2,4,6,6,3,1,0,2,6,6,4,1,0,2,6,4,5,4,4,4,7,1,4,5,5,6,7,0,0,0,1,3,6,1,1,1,2,4,4,5,7,8,7,5,1],["9",0.75,3,6,4,5,5,1,5,4,1,2,6,2,6,3,0,1,6,3,5,4,1,1,6,3,4,6,3,3,7,3,1,3,4,4,7,3,0,1,1,2,6,2,0,0,0,3,5,1,1,2,2,5,4,0,3,6,6,5,1,0],["9",0.62,5,5,5,5,6,4,7,3,1,2,4,7,8,2,0,1,3,8,8,3,1,1,3,8,7,6,4,3,5,8,1,3,4,4,5,8,0,1,1,2,5,7,0,0,1,3,5,4,2,2,2,4,5,2,6,6,6,5,2,0],["9",0.88,1,6,8,5,1,0,3,4,2,4,3,0,4,3,0,3,4,1,5,3,0,3,4,2,5,4,0,3,4,3,2,7,8,8,5,3,1,2,2,4,4,2,0,0,0,4,3,1,1,1,2,4,2,1,3,5,6,4,1,0],["9",0.67,0,2,5,5,3,0,2,6,3,3,6,2,4,5,1,1,5,4,4,5,0,0,4,5,3,6,3,3,5,5,1,4,4,4,6,5,0,1,1,1,5,4,0,1,1,1,6,3,1,3,3,4,5,1,1,4,4,4,1,0],["9",0.56,0,3,4,4,3,0,5,5,4,4,5,3,7,3,1,2,4,7,8,2,0,1,3,8,7,4,3,2,4,8,4,4,4,4,5,8,1,2,2,3,5,7,0,0,0,2,5,5,2,2,2,4,5,1,5,5,5,4,1,0],["9",0.56,0,0,0,0,0,0,3,6,7,6,5,1,6,3,2,3,5,4,6,2,0,1,4,5,6,2,0,1,3,6,6,4,4,4,5,6,3,5,5,5,6,5,0,0,0,2,4,4,1,1,2,4,5,2,8,8,8,6,2,0],["9",0.62,1,6,8,8,6,0,6,5,3,3,5,5,8,3,1,1,4,7,8,2,0,1,3,8,8,4,1,1,3,8,4,7,8,8,7,8,1,2,2,3,4,8,0,0,0,2,4,6,1,1,2,3,5,4,5,5,6,6,4,1],["9",0.75,1,5,5,5,6,1,3,5,2,1,5,3,4,5,0,0,4,5,4,5,1,0,4,5,3,7,3,2,5,5,0,3,5,5,6,5,0,1,1,1,6,4,0,0,0,1,6,2,1,2,2,4,6,1,2,7,7,7,1,0],["9",0.62,3,6,7,7,6,2,7,4,2,3,4,6,8,3,0,1,3,8,8,3,1,1,3,8,8,5,2,1,3,9,2,5,6,6,7,8,0,1,2,2,4,7,0,0,0,2,5,5,2,2,3,4,5,2,8,8,9,7,3,0],["9",0.62,0,4,6,6,4,0,6,4,3,3,5,4,8,3,1,2,4,7,9,2,0,1,3,8,8,3,1,0,3,8,4,7,7,6,6,8,1,2,2,2,4,8,0,0,0,2,4,7,1,1,1,3,5,4,3,4,4,5,5,1],["8",0.75,0,5,8,9,6,1,2,6,3,2,6,3,2,6,1,0,6,4,2,6,3,2,5,3,0,4,7,7,4,1,1,5,7,6,7,2,3,5,2,2,5,5,4,5,1,0,4,5,3,5,2,2,5,5,1,6,7,7,7,2],["8",0.62,2,6,7,7,7,2,6,4,3,3,5,6,7,4,1,2,4,7,5,5,3,3,5,5,1,6,8,7,4,0,3,6,6,6,7,4,7,3,2,2,3,7,8,3,1,1,3,8,7,4,3,3,4,6,3,8,9,8,7,2],["8",0.75,1,6,4,4,6,2,3,5,1,1,5,3,3,6,1,1,5,3,2,6,3,3,6,2,0,5,8,8,4,0,2,5,3,3,6,3,4,4,1,1,4,4,4,5,0,0,4,5,3,5,2,2,5,3,1,5,6,6,4,0],["8",0.62,1,7,8,9,7,1,5,5,3,3,5,5,7,4,1,1,4,7,6,4,3,3,4,6,2,6,6,6,5,2,2,7,7,7,7,3,6,4,2,2,4,7,8,3,1,1,3,8,7,4,2,2,4,7,4,6,7,7,6,4],["8",0.75,0,4,7,7,5,0,2,6,3,2,6,3,3,6,1,0,6,4,2,6,2,2,5,3,1,5,6,5,5,1,0,5,7,7,6,1,3,5,2,2,5,4,4,5,0,0,4,5,4,5,2,1,4,5,2,6,5,5,6,3],["8",0.75,0,5,8,8,6,0,2,6,3,2,5,3,3,6,1,1,5,3,2,6,2,2,5,2,1,5,7,7,3,0,1,6,6,6,7,1,3,5,2,2,5,4,4,5,0,0,4,5,3,5,2,2,5,4,1,6,7,7,6,1],["8",0.75,0,5,9,9,6,0,2,6,3,2,6,3,3,6,1,0,6,4,2,6,2,2,5,3,1,5,7,6,4,1,0,6,7,7,7,1,3,5,2,2,5,4,4,5,0,0,4,5,4,5,2,2,5,4,2,6,6,6,6,2],["8",0.75,0,4,8,8,5,0,2,6,2,2,5,2,3,6,1,1,5,3,2,6,2,2,5,3,1,5,6,6,4,1,0,5,7,7,6,1,3,5,2,2,5,4,4,5,0,0,4,5,4,5,2,2,4,4,2,6,6,6,6,2],["8",0.75,0,5,8,8,6,1,2,6,3,2,6,3,3,6,1,0,6,4,2,6,3,2,5,3,0,4,8,8,4,0,1,6,6,6,7,2,3,5,2,2,5,4,4,5,0,0,4,5,3,5,2,2,5,4,1,6,8,8,6,2],["8",0.75,0,4,8,8,6,0,2,6,3,2,6,3,2,6,1,0,6,4,2,6,2,2,5,3,1,5,6,6,5,1,0,5,7,7,7,1,3,6,2,2,5,4,4,5,1,0,4,5,3,5,2,1,4,5,2,6,6,6,6,3],["6",0.62,0,3,6,8,7,6,2,5,4,2,2,2,5,5,2,0,0,0,7,5,3,2,2,1,8,7,8,8,7,4,8,4,1,1,3,8,8,4,1,0,2,8,7,5,2,1,3,8,5,5,3,3,4,7,1,6,8,8,7,2],["6",0.78,0,1,3,3,2,0,1,4,4,3,2,0,2,4,1,1,0,1,3,4,1,1,0,2,4,5,4,4,2,3,4,5,3,4,4,3,4,4,0,2,4,3,4,4,1,2,4,2,2,5,2,4,3,0,0,4,6,4,1,0],["6",0.75,0,3,6,6,5,2,1,5,3,1,1,0,2,5,1,0,0,0,4,5,2,2,2,0,4,6,8,8,7,2,4,5,0,0,4,4,4,5,0,0,4,5,3,6,1,0,5,4,2,6,3,2,5,3,0,4,8,8,5,0],["6",0.62,1,5,7,8,7,3,4,4,3,2,2,1,5,3,1,0,0,0,6,3,2,1,1,0,6,6,6,5,4,1,6,3,1,2,4,5,6,2,1,1,3,5,6,2,0,1,3,5,6,3,2,2,4,4,4,6,6,6,5,2],["6",0.56,0,1,3,4,4,3,1,5,5,4,3,2,4,5,3,1,1,1,7,4,2,1,1,0,8,5,4,4,4,4,8,5,4,3,4,7,8,4,1,0,2,8,7,5,2,1,2,8,4,5,3,3,5,6,0,4,5,5,4,1],["6",0.75,0,1,6,6,6,1,1,5,4,2,2,0,2,6,2,0,0,0,4,6,1,1,1,0,5,6,4,4,3,1,5,6,3,3,6,3,5,5,1,1,5,4,5,5,0,0,5,4,3,6,1,1,5,4,2,6,4,5,6,2],["6",0.62,2,5,6,6,5,2,4,4,2,1,1,1,5,2,1,0,0,0,6,3,2,2,2,1,7,7,8,8,6,2,6,2,0,1,4,5,6,2,0,1,3,5,6,2,1,1,4,5,5,4,3,3,5,4,3,7,8,7,5,0],["6",0.75,0,5,6,4,3,1,2,6,2,1,1,0,4,6,1,0,0,0,5,5,2,2,2,0,5,6,6,6,7,2,5,5,0,0,5,4,5,5,0,0,5,4,4,6,0,1,6,3,2,6,2,3,6,2,0,4,6,6,3,0],["6",0.78,0,2,5,5,3,0,1,5,3,2,1,0,2,4,1,0,0,1,4,5,2,2,1,2,4,5,3,4,3,3,4,5,2,4,4,3,4,4,0,2,4,2,3,4,1,3,4,1,2,5,4,5,3,0,0,2,3,3,1,0],["6",0.75,0,1,7,8,7,2,1,5,4,2,2,1,2,6,2,0,0,0,3,5,2,1,1,0,4,6,6,6,4,1,4,6,1,1,5,4,4,5,1,0,4,4,4,5,0,0,4,4,2,6,2,2,5,3,1,5,6,6,5,1],["6",0.62,1,4,6,6,6,4,3,5,3,2,1,1,6,4,2,0,0,0,8,4,3,2,2,1,8,7,8,8,8,5,8,4,1,1,3,8,8,4,1,0,2,8,7,4,2,1,3,8,5,5,3,3,5,6,1,6,8,8,6,1],["6",0.62,1,4,6,7,7,5,3,5,4,2,2,1,5,4,2,0,0,0,7,5,3,2,2,1,8,7,8,9,8,4,8,4,1,1,3,8,8,4,1,0,2,8,7,4,1,1,3,8,5,5,3,3,4,6,1,6,8,8,7,1],["4",0.62,0,0,3,6,7,2,0,1,4,6,7,2,0,2,4,6,6,2,0,4,4,5,6,2,1,5,3,3,6,2,6,4,2,3,6,2,7,4,3,4,6,4,6,4,4,5,7,5,3,3,3,5,7,4,0,0,0,3,6,2],["4",0.78,0,0,1,3,1,0,0,0,3,7,3,0,0,1,4,7,3,0,0,2,4,6,3,0,0,3,3,5,3,0,1,4,2,5,3,0,3,6,3,6,5,1,4,6,6,7,7,3,0,0,0,4,3,0,0,0,0,3,2,0],["4",0.75,0,0,4,8,3,0,0,1,6,7,3,0,0,3,5,6,3,0,1,5,3,6,3,0,2,6,1,6,3,0,6,2,0,6,3,0,8,6,6,8,7,3,4,4,4,7,5,2,0,0,0,5,2,0,0,0,0,4,2,0],["4",0.75,0,0,0,5,5,1,0,0,2,7,6,1,0,0,4,5,7,1,0,2,6,2,7,1,0,3,4,1,7,1,1,5,2,1,7,1,3,4,0,1,7,1,4,6,4,4,8,4,4,6,6,6,8,5,0,0,0,1,7,1],["4",0.75,0,0,1,8,7,1,0,0,4,6,7,1,0,1,5,3,7,1,0,3,4,2,7,1,0,5,2,1,7,1,2,5,1,1,7,1,4,6,4,4,8,4,3,4,3,4,7,3,1,1,1,3,7,2,0,0,0,1,6,1],["4",0.75,0,0,2,8,5,0,0,0,5,6,5,0,0,2,5,5,5,0,0,4,4,4,5,0,1,7,1,4,5,0,4,4,0,4,5,0,6,5,4,6,7,3,4,4,3,6,6,3,1,1,1,4,5,1,0,0,0,3,4,0],["4",0.67,0,0,1,5,2,0,0,0,4,8,4,0,0,1,6,6,4,0,0,4,4,5,4,0,2,6,1,4,4,0,4,4,0,4,4,0,6,3,3,6,5,2,5,6,6,8,7,4,0,0,0,4,3,0,0,0,0,2,1,0],["4",0.62,0,0,1,5,7,4,0,0,3,6,7,4,0,2,4,5,5,4,0,4,4,4,4,4,1,6,4,2,4,4,5,4,2,2,4,4,6,4,3,4,6,5,5,4,4,5,6,6,2,2,3,4,6,5,0,0,0,2,4,4],["4",0.75,0,0,0,7,8,1,0,0,2,6,8,1,0,1,4,4,8,1,0,2,5,2,8,1,0,3,4,1,8,1,1,6,2,1,8,1,3,6,3,3,8,3,3,5,3,4,8,4,2,3,3,4,8,3,0,0,0,1,8,1],["4",0.67,0,0,0,2,1,0,0,0,2,7,4,0,0,1,6,6,4,0,0,3,5,4,4,0,1,6,2,4,4,0,3,5,0,4,4,0,5,4,2,5,5,2,5,6,5,7,7,4,0,0,0,4,4,0,0,0,0,3,3,0],["4",0.75,0,0,0,8,6,1,0,0,3,7,6,1,0,1,5,5,6,1,0,3,5,3,6,1,0,5,2,2,6,1,3,5,1,2,6,1,4,5,2,4,7,2,4,4,3,5,7,3,2,3,3,4,7,3,0,0,0,2,6,1],["4",0.62,0,0,3,6,6,1,0,1,4,7,7,2,0,2,4,6,7,2,1,4,4,5,6,2,2,4,3,4,6,2,6,3,2,4,6,2,6,3,2,4,7,2,6,4,4,6,7,4,4,4,4,6,8,5,0,0,0,3,6,2]];
+    const INK_LEVEL = 165;
+
+    function grayAt(data, width, x, y) {
+      const index = (y * width + x) * 4;
+      return 0.299 * data[index] + 0.587 * data[index + 1] + 0.114 * data[index + 2];
+    }
+
+    function inkBands(flags) {
+      const bands = [];
+      let start = null;
+      flags.concat([false]).forEach((ink, index) => {
+        if (ink && start === null) start = index;
+        if (!ink && start !== null) {
+          bands.push([start, index - 1]);
+          start = null;
+        }
+      });
+      return bands;
+    }
+
+    function glyphFeatures(data, width, x0, x1, top, bottom) {
+      const height = bottom - top + 1;
+      const features = [(x1 - x0 + 1) / height];
+      for (let row = 0; row < GLYPH_ROWS; row += 1) {
+        for (let col = 0; col < GLYPH_COLS; col += 1) {
+          const ya = top + (row * height) / GLYPH_ROWS;
+          const yb = top + ((row + 1) * height) / GLYPH_ROWS;
+          const xa = x0 + (col * (x1 - x0 + 1)) / GLYPH_COLS;
+          const xb = x0 + ((col + 1) * (x1 - x0 + 1)) / GLYPH_COLS;
+          let sum = 0;
+          let area = 0;
+          for (let y = Math.floor(ya); y < Math.ceil(yb); y += 1) {
+            const wy = Math.min(yb, y + 1) - Math.max(ya, y);
+            for (let x = Math.floor(xa); x < Math.ceil(xb); x += 1) {
+              const wx = Math.min(xb, x + 1) - Math.max(xa, x);
+              sum += wx * wy * (255 - grayAt(data, width, x, y)) / 255;
+              area += wx * wy;
+            }
+          }
+          features.push(area ? sum / area : 0);
+        }
+      }
+      return features;
+    }
+
+    function classifyGlyph(features) {
+      let best = null;
+      let second = null;
+      GLYPH_TEMPLATES.forEach((template) => {
+        let distance = 3 * (template[1] - features[0]) ** 2;
+        for (let index = 1; index < features.length; index += 1) {
+          distance += (template[index + 1] / 9 - features[index]) ** 2;
+        }
+        if (!best || distance < best.distance) {
+          if (best && best.label !== template[0]) second = best;
+          best = { label: template[0], distance };
+        } else if (template[0] !== best.label && (!second || distance < second.distance)) {
+          second = { label: template[0], distance };
+        }
+      });
+      return { best, second };
+    }
+
+    // Split one text line into characters. Characters may touch, so every split is tried
+    // (dynamic programming) and the one that best matches the templates wins.
+    function recognizeLine(data, width, x0, x1, top, bottom) {
+      const height = bottom - top + 1;
+      const inkColumns = [];
+      for (let x = x0; x <= x1; x += 1) {
+        let ink = false;
+        for (let y = top; y <= bottom && !ink; y += 1) ink = grayAt(data, width, x, y) < INK_LEVEL;
+        inkColumns.push(ink);
+      }
+      const n = inkColumns.length;
+      const maxWidth = Math.max(3, Math.ceil(height * 1.3));
+      const segmentPenalty = 0.35;
+      const cost = new Array(n + 1).fill(Infinity);
+      const back = new Array(n + 1).fill(null);
+      cost[0] = 0;
+      for (let end = 1; end <= n; end += 1) {
+        for (let size = 1; size <= Math.min(maxWidth, end); size += 1) {
+          const start = end - size;
+          if (!Number.isFinite(cost[start])) continue;
+          let a = start;
+          let b = end - 1;
+          while (a <= b && !inkColumns[a]) a += 1;
+          while (b >= a && !inkColumns[b]) b -= 1;
+          if (a > b) {
+            if (cost[start] < cost[end]) {
+              cost[end] = cost[start];
+              back[end] = { start, glyph: null };
+            }
+            continue;
+          }
+          if (!GLYPH_TEMPLATES.length) continue;
+          const features = glyphFeatures(data, width, x0 + a, x0 + b, top, bottom);
+          const match = classifyGlyph(features);
+          const total = cost[start] + match.best.distance + segmentPenalty;
+          if (total < cost[end]) {
+            cost[end] = total;
+            back[end] = { start, glyph: { features, ...match } };
+          }
+        }
+      }
+      const glyphs = [];
+      for (let end = n; end > 0 && back[end]; end = back[end].start) {
+        if (back[end].glyph) glyphs.unshift(back[end].glyph);
+      }
+      return glyphs;
+    }
+
+    // Lines of text in one column: [{ y, text, conf, glyphs }].
+    function builtinReadLines(data, width, column, y0, y1) {
+      const x0 = Math.max(0, column.x0 - 1);
+      const x1 = Math.min(width - 1, column.x1 + 1);
+      const rowInk = [];
+      for (let y = y0; y <= y1; y += 1) {
+        let inkCount = 0;
+        for (let x = x0; x <= x1; x += 1) if (grayAt(data, width, x, y) < INK_LEVEL) inkCount += 1;
+        rowInk.push(inkCount > 0 && inkCount < (x1 - x0 + 1) * 0.95);
+      }
+      return inkBands(rowInk).filter(([a, b]) => b - a >= 3).map(([a, b]) => {
+        const top = y0 + a;
+        const bottom = y0 + b;
+        const glyphs = recognizeLine(data, width, x0, x1, top, bottom);
+        let text = "";
+        let conf = glyphs.length ? 100 : 0;
+        glyphs.forEach(({ best, second }) => {
+          const unknown = best.distance > 2.5;
+          text += unknown ? "?" : best.label;
+          const margin = second ? second.distance - best.distance : 2;
+          conf = Math.min(conf, unknown ? 0 : Math.round(Math.max(0, Math.min(100, 100 - best.distance * 30 - Math.max(0, 0.6 - margin) * 80))));
+        });
+        return { y: (top + bottom) / 2, text, conf, glyphs: glyphs.map((glyph) => glyph.features), height: bottom - top + 1 };
+      });
+    }
+
+    function cropForOcr(source, x0, y0, x1, y1, scale, threshold) {
+      const pad = 20;
+      const width = x1 - x0 + 1;
+      const height = y1 - y0 + 1;
+      const canvas = document.createElement("canvas");
+      canvas.width = width * scale + pad * 2;
+      canvas.height = height * scale + pad * 2;
+      const context = canvas.getContext("2d", { willReadFrequently: true });
+      context.fillStyle = "#fff";
+      context.fillRect(0, 0, canvas.width, canvas.height);
+      context.imageSmoothingEnabled = true;
+      context.imageSmoothingQuality = "high";
+      context.drawImage(source, x0, y0, width, height, pad, pad, width * scale, height * scale);
+      const image = context.getImageData(0, 0, canvas.width, canvas.height);
+      const pixels = image.data;
+      for (let index = 0; index < pixels.length; index += 4) {
+        let value = 0.299 * pixels[index] + 0.587 * pixels[index + 1] + 0.114 * pixels[index + 2];
+        if (threshold) value = value > threshold ? 255 : 0;
+        pixels[index] = value;
+        pixels[index + 1] = value;
+        pixels[index + 2] = value;
+        pixels[index + 3] = 255;
+      }
+      context.putImageData(image, 0, 0);
+      return { canvas, y0, scale, pad };
+    }
+
+    function loadScript(url) {
+      return new Promise((resolve, reject) => {
+        const script = document.createElement("script");
+        script.src = url;
+        script.onload = resolve;
+        script.onerror = () => reject(new Error("script"));
+        document.head.append(script);
+      });
+    }
+
+    function getOcrWorker() {
+      if (!ocrWorkerPromise) {
+        ocrWorkerPromise = (async () => {
+          if (!window.Tesseract) await loadScript(TESSERACT_URL);
+          return window.Tesseract.createWorker("eng", 1);
+        })();
+        ocrWorkerPromise.catch(() => {
+          ocrWorkerPromise = null;
+        });
+      }
+      return ocrWorkerPromise;
+    }
+
+    function parseTsv(tsv) {
+      return tsv.split("\n")
+        .map((line) => line.split("\t"))
+        .filter((fields) => fields.length >= 12 && fields[0] === "5" && fields[11].trim())
+        .map((fields) => ({
+          left: Number(fields[6]),
+          top: Number(fields[7]),
+          height: Number(fields[9]),
+          conf: Number(fields[10]),
+          text: fields[11].trim()
+        }));
+    }
+
+    function recognizeWords(canvas, whitelist) {
+      const job = ocrQueue.then(async () => {
+        const worker = await getOcrWorker();
+        await worker.setParameters({ tessedit_pageseg_mode: "6", tessedit_char_whitelist: whitelist });
+        const { data } = await worker.recognize(canvas, {}, { tsv: true });
+        return parseTsv(data.tsv || "");
+      });
+      ocrQueue = job.catch(() => {});
+      return job;
+    }
+
+    function parseOz(text) {
+      const cleaned = text.replace(/,/g, ".").replace(/[oO0][zZ2]$/, "").replace(/[zZoO]$/, "");
+      return /^\d+(\.\d+)?$/.test(cleaned) && Number(cleaned) > 0 ? Number(cleaned) : null;
+    }
+
+    // Thickness keys are "value|tolerance"; tolerance is empty when the image gives a single value (or "min:").
+    function parseThickness(text) {
+      const cleaned = text.replace(/,/g, ".");
+      return /^\d+(\.\d+)?$/.test(cleaned) ? `${Number(cleaned)}|` : null;
+    }
+
+    // Left-side spec format: "min:1.50mil" or "2.19±0.71mil" (± is often read as +, 4 or 2, or lost).
+    function parseSideSpec(text) {
+      const cleaned = text.replace(/,/g, ".").replace(/\s+/g, "").replace(/m[il1][l1]?$/i, "");
+      let match = cleaned.match(/^(?:m?i?n?:)?(\d+\.\d+)$/i);
+      if (match) return `${Number(match[1])}|`;
+      match = cleaned.match(/^(\d+\.\d{2})(?:\D|\d)?(\d+\.\d+)$/);
+      if (match) return `${Number(match[1])}|${Number(match[2])}`;
+      return null;
+    }
+
+    function decodeSpec(key) {
+      const [value, tolerance] = String(key).split("|");
+      return { value: Number(value), tolerance: tolerance === "" || tolerance === undefined ? null : Number(tolerance) };
+    }
+
+    // Read one column twice (grey and black/white); a low score or a disagreement marks the value for checking.
+    async function readColumn(source, run, y0, y1, scale, whitelist, parse, tolerance) {
+      const readings = [];
+      for (const threshold of [0, 160]) {
+        const crop = cropForOcr(source, Math.max(0, run.x0 - 3), y0, Math.min(source.width - 1, run.x1 + 3), y1, scale, threshold);
+        const words = await recognizeWords(crop.canvas, whitelist);
+        readings.push(words
+          .filter((word) => /\d/.test(word.text))
+          .map((word) => ({
+            y: crop.y0 + (word.top + word.height / 2 - crop.pad) / crop.scale,
+            conf: word.conf,
+            value: parse(word.text)
+          })));
+      }
+      const [primary, secondary] = readings;
+      const used = new Set();
+      const merged = primary.map((reading) => {
+        let match = -1;
+        let distance = Infinity;
+        secondary.forEach((other, index) => {
+          const gap = Math.abs(other.y - reading.y);
+          if (!used.has(index) && gap <= tolerance && gap < distance) {
+            match = index;
+            distance = gap;
+          }
+        });
+        const other = match >= 0 ? secondary[match] : null;
+        if (other) used.add(match);
+        let value = reading.value;
+        let flagged;
+        if (reading.value !== null && other && String(other.value) === String(reading.value)) {
+          flagged = Math.max(reading.conf, other.conf) < 70;
+        } else if (reading.value === null) {
+          value = other ? other.value : null;
+          flagged = true;
+        } else {
+          flagged = (other && other.value !== null) || reading.conf < 80;
+        }
+        return { y: reading.y, value, flagged };
+      });
+      secondary.forEach((other, index) => {
+        if (!used.has(index) && other.value !== null) merged.push({ y: other.y, value: other.value, flagged: true });
+      });
+      return merged.sort((a, b) => a.y - b.y);
+    }
+
+    // Outer edge of the layer picture (3D sides, outlines, blur): walk outwards from each bar until the paper is white.
+    function barEdge(data, width, segments, direction) {
+      let edge = direction > 0 ? 0 : width - 1;
+      segments.forEach((segment) => {
+        for (let y = segment.y0; y <= segment.y1; y += 1) {
+          let x = direction > 0 ? segment.x1 : segment.x0;
+          let blank = 0;
+          let last = x;
+          while (x >= 0 && x < width && blank <= 2) {
+            if (grayAt(data, width, x, y) < 235) {
+              last = x;
+              blank = 0;
+            } else {
+              blank += 1;
+            }
+            x += direction;
+          }
+          edge = direction > 0 ? Math.max(edge, last) : Math.min(edge, last);
+        }
+      });
+      return edge;
+    }
+
+    // Where the text columns are. Standard: Foil and Thk to the right of the layer picture.
+    // Side format: oz to the right, spec values ("min:1.50mil", "2.19±0.71mil") to the left.
+    function locateTextColumns(source, data, items, segments) {
+      const copperHeights = items.filter((item) => item.kind === "cu").map((item) => item.y1 - item.y0 + 1).sort((a, b) => a - b);
+      const barHeight = Math.max(2, copperHeights[Math.floor(copperHeights.length / 2)]);
+      const margin = Math.ceil(barHeight * 0.75);
+      const y0 = Math.max(0, items[0].y0 - margin);
+      const y1 = Math.min(source.height - 1, items[items.length - 1].y1 + margin);
+      const minGap = Math.max(4, Math.round(barHeight * 0.5));
+      const barsRight = barEdge(data, source.width, segments, 1);
+      const barsLeft = barEdge(data, source.width, segments, -1);
+      const right = findTextColumns(data, source.width, barsRight + Math.max(4, Math.round(barHeight / 2)), source.width, y0, y1, minGap);
+      const base = { y0, y1, barHeight, scale: Math.max(1, Math.min(4, Math.round(34 / barHeight))) };
+      if (right.length >= 2) return { ...base, format: "standard", oz: right[0], thickness: right[right.length - 1] };
+      if (right.length === 1) {
+        const left = findTextColumns(data, source.width, 0, barsLeft - Math.max(4, barHeight * 2), y0, y1, minGap);
+        if (left.length) return { ...base, format: "side", oz: right[0], thickness: left[0] };
+      }
+      return null;
+    }
+
+    async function tesseractColumn(source, layout, column, kind) {
+      const whitelist = kind === "oz" ? "0123456789.oz" : kind === "side" ? "0123456789.±+:minl" : "0123456789.";
+      const parse = kind === "oz" ? parseOz : kind === "side" ? parseSideSpec : parseThickness;
+      return readColumn(source, column, layout.y0, layout.y1, layout.scale, whitelist, parse, Math.max(3, layout.barHeight * 0.6));
+    }
+
+    // The templates were learnt from screenshots whose copper bars are about 8 px high.
+    // Larger screenshots (display scaling, zoom) are shrunk to that size before reading.
+    function builtinReadScaled(source, data, layout, column, parse) {
+      const native = builtinReadLines(data, source.width, column, layout.y0, layout.y1);
+      if (layout.barHeight <= 10) return native;
+      const factor = 8.5 / layout.barHeight;
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.max(1, Math.round(source.width * factor));
+      canvas.height = Math.max(1, Math.round(source.height * factor));
+      const context = canvas.getContext("2d", { willReadFrequently: true });
+      context.imageSmoothingEnabled = true;
+      context.imageSmoothingQuality = "high";
+      context.drawImage(source, 0, 0, canvas.width, canvas.height);
+      const small = context.getImageData(0, 0, canvas.width, canvas.height).data;
+      const scaledColumn = { x0: Math.floor(column.x0 * factor), x1: Math.min(canvas.width - 1, Math.ceil(column.x1 * factor)) };
+      const shrunk = builtinReadLines(small, canvas.width, scaledColumn, Math.floor(layout.y0 * factor), Math.min(canvas.height - 1, Math.ceil(layout.y1 * factor)))
+        .map((line) => ({ ...line, y: line.y / factor }));
+      // Keep, line by line, whichever reading parses and is more confident.
+      const score = (line) => (line && parse(line.text) !== null ? 1000 : 0) + (line ? line.conf : -1);
+      const tolerance = Math.max(3, layout.barHeight * 0.6);
+      return native.map((line) => {
+        const other = shrunk.find((candidate) => Math.abs(candidate.y - line.y) <= tolerance);
+        return score(other) > score(line) ? other : line;
+      });
+    }
+
+    // Offline: built-in reader only. Online (GitHub version): every line is read by both the built-in reader
+    // and Tesseract; values both agree on are trusted, any disagreement is marked for checking.
+    async function readTextColumn(source, data, layout, column, kind) {
+      const parse = kind === "oz" ? parseOz : kind === "side" ? parseSideSpec : parseThickness;
+      const builtin = builtinReadScaled(source, data, layout, column, parse).map((line) => {
+        const value = parse(line.text);
+        return { y: line.y, value, flagged: value === null || line.conf < 50 };
+      });
+      if (!ONLINE_OCR) return builtin;
+      let online;
+      try {
+        online = await tesseractColumn(source, layout, column, kind);
+      } catch (error) {
+        return builtin;
+      }
+      if (!builtin.length) return online;
+      const tolerance = Math.max(3, layout.barHeight * 0.6);
+      const used = new Set();
+      return builtin.map((reading) => {
+        let index = -1;
+        let distance = Infinity;
+        online.forEach((candidate, candidateIndex) => {
+          const gap = Math.abs(candidate.y - reading.y);
+          if (!used.has(candidateIndex) && gap <= tolerance && gap < distance) {
+            index = candidateIndex;
+            distance = gap;
+          }
+        });
+        const other = index >= 0 ? online[index] : null;
+        if (other) used.add(index);
+        if (!other || other.value === null) return reading;
+        if (reading.value !== null && String(other.value) === String(reading.value)) return { ...reading, flagged: false };
+        if (reading.value === null) return { y: reading.y, value: other.value, flagged: true };
+        return { y: reading.y, value: reading.flagged && !other.flagged ? other.value : reading.value, flagged: true };
+      });
+    }
+
+    async function readStackText(source, data, items, segments) {
+      const layout = locateTextColumns(source, data, items, segments);
+      if (!layout) return { oz: [], thickness: [], noColumns: true };
+      const oz = await readTextColumn(source, data, layout, layout.oz, "oz");
+      const thickness = await readTextColumn(source, data, layout, layout.thickness, layout.format === "side" ? "side" : "thickness");
+      return { oz, thickness, format: layout.format };
+    }
+
+    // Same count: match in top-to-bottom order. Otherwise: nearest by height, and every value is marked for checking.
+    function assignReadings(targetYs, readings) {
+      if (readings.length === targetYs.length) return readings.slice();
+      const used = new Set();
+      return targetYs.map((y) => {
+        let best = -1;
+        let distance = Infinity;
+        readings.forEach((reading, index) => {
+          const gap = Math.abs(reading.y - y);
+          if (!used.has(index) && gap < distance) {
+            best = index;
+            distance = gap;
+          }
+        });
+        if (best < 0) return null;
+        used.add(best);
+        return { ...readings[best], flagged: true };
+      });
+    }
+
+    function showCopperOz(row, reading, flagged) {
+      const nameCell = row.children[0];
+      let label = nameCell.querySelector(".layer-oz");
+      if (!label) {
+        label = document.createElement("div");
+        label.className = "subtle layer-oz";
+        nameCell.append(label);
+      }
+      label.textContent = reading && reading.value !== null ? `${reading.value} oz` : "? oz";
+      label.style.color = flagged ? "#b45309" : "";
+      label.title = flagged ? t("needsCheck") : "";
+    }
+
+    // "± (mil)" box beside the spec of a PP / Core whose image gives its own tolerance.
+    function ensureToleranceInput(row) {
+      let input = row.querySelector('[data-field="tol"]');
+      if (input) return input;
+      const specInput = row.querySelector('[data-field="spec"]');
+      input = createInput(`${t(row.dataset.type)} ${t("tolerance")}`, { placeholder: t("tolerance"), "data-field": "tol" });
+      const pair = document.createElement("div");
+      pair.className = "spec-range";
+      const wrap = document.createElement("span");
+      wrap.className = "tol-wrap";
+      wrap.append("±", input);
+      specInput.replaceWith(pair);
+      pair.append(specInput, wrap);
+      return input;
+    }
+
+    function fillImported(readings) {
+      const rows = [...layerRows.querySelectorAll("tr[data-type]")];
+      const centerOf = (row) => {
+        const item = importedLayers[Number(row.dataset.rowIndex)].item;
+        return (item.y0 + item.y1) / 2;
+      };
+      const copperRows = rows.filter((row) => isCopperType(row.dataset.type));
+      const specRows = rows.filter((row) => row.dataset.type !== "foil");
+      const ozValues = assignReadings(copperRows.map(centerOf), readings.oz);
+      const specValues = assignReadings(specRows.map(centerOf), readings.thickness);
+      let flagged = 0;
+
+      copperRows.forEach((row, index) => {
+        const reading = ozValues[index];
+        const hasValue = Boolean(reading && reading.value !== null);
+        if (row.dataset.type === "foil") {
+          const select = row.querySelector('[data-field="foil-spec"]');
+          const known = hasValue && Object.prototype.hasOwnProperty.call(appConfig.foilLimits, String(reading.value));
+          select.value = known ? String(reading.value) : "";
+          if (!known || reading.flagged) {
+            markCheck(select);
+            flagged += 1;
+          }
+        } else {
+          if (hasValue) row.dataset.oz = String(reading.value);
+          else delete row.dataset.oz;
+          const uncertain = !hasValue || reading.flagged;
+          showCopperOz(row, reading, uncertain);
+          if (uncertain) flagged += 1;
+        }
+      });
+
+      const round = (value) => Math.round(value * 1e6) / 1e6;
+      specRows.forEach((row, index) => {
+        const reading = specValues[index];
+        const spec = reading && reading.value !== null ? decodeSpec(reading.value) : null;
+        const uncertain = !spec || reading.flagged;
+        let input;
+        if (row.dataset.type === "pp" || row.dataset.type === "core") {
+          input = row.querySelector('[data-field="spec"]');
+          input.value = spec ? String(spec.value) : "";
+          if (spec && spec.tolerance !== null) {
+            const toleranceInput = ensureToleranceInput(row);
+            toleranceInput.value = String(spec.tolerance);
+            if (uncertain) markCheck(toleranceInput);
+          }
+        } else {
+          input = row.querySelector('[data-field="spec-min"]');
+          if (spec && spec.tolerance !== null) {
+            input.value = String(round(spec.value - spec.tolerance));
+            const maxInput = row.querySelector('[data-field="spec-max"]');
+            maxInput.value = String(round(spec.value + spec.tolerance));
+            if (uncertain) markCheck(maxInput);
+          } else {
+            input.value = spec ? String(spec.value) : "";
+          }
+        }
+        if (uncertain) {
+          markCheck(input);
+          flagged += 1;
+        }
+      });
+      return flagged;
+    }
+
+    async function importImage(file) {
+      resetImport();
+      const runId = importRunId;
+      if (!file || !file.type.startsWith("image/")) {
+        setImportStatus("importNotImage", {}, "error");
+        return;
+      }
+      setImportStatus("importReading");
+      const url = URL.createObjectURL(file);
+      let image;
+      try {
+        image = await loadImageElement(url);
+      } catch (error) {
+        URL.revokeObjectURL(url);
+        if (runId === importRunId) setImportStatus("importNotImage", {}, "error");
+        return;
+      }
+      if (runId !== importRunId) {
+        URL.revokeObjectURL(url);
+        return;
+      }
+      sourceImageImg.src = url;
+      sourceImage.hidden = false;
+
+      const source = document.createElement("canvas");
+      source.width = image.naturalWidth;
+      source.height = image.naturalHeight;
+      const context = source.getContext("2d", { willReadFrequently: true });
+      context.fillStyle = "#fff";
+      context.fillRect(0, 0, source.width, source.height);
+      context.drawImage(image, 0, 0);
+      const { data } = context.getImageData(0, 0, source.width, source.height);
+
+      const segments = findColorSegments(data, source.width, source.height);
+      if (!segments.length) {
+        setImportStatus("importNoStack", {}, "error");
+        return;
+      }
+      const items = buildStack(segments);
+      if (!items) {
+        setImportStatus("importBadStack", {}, "error");
+        return;
+      }
+      const copperCount = items.filter((item) => item.kind === "cu").length;
+      if (copperCount % 2 !== 0) {
+        setImportStatus("importOddLayers", { n: copperCount }, "error");
+        return;
+      }
+
+      importedLayers = layersFromStack(items);
+      layerCount.value = String(copperCount);
+      foilSame.checked = false;
+      sharedFoilField.hidden = true;
+      foilSummary.hidden = true;
+      renderLayers();
+      setImportStatus("importLoadingOcr", { n: copperCount });
+
+      let readings;
+      try {
+        readings = await readStackText(source, data, items, segments);
+      } catch (error) {
+        if (runId === importRunId) setImportStatus("importOcrFailed", { n: copperCount }, "warn");
+        return;
+      }
+      if (runId !== importRunId) return;
+      const flagged = fillImported(readings);
+      if (readings.noColumns) {
+        setImportStatus("importNoColumns", { n: copperCount }, "warn");
+        updateResults();
+        return;
+      }
+      setImportStatus(flagged ? "importDoneCheck" : "importDone", { n: copperCount, k: flagged }, flagged ? "warn" : "");
+      updateResults();
+    }
+
+    function firstImageFile(list) {
+      return [...(list || [])].find((file) => file && file.type.startsWith("image/")) || null;
+    }
+
+    function clearAll() {
+      layerCount.value = "";
+      mi10.value = "";
+      impedance.value = "";
+      cpk.value = "";
+      foilSpec.value = "";
+      foilSame.checked = false;
+      sharedFoilField.hidden = true;
+      foilSummary.hidden = true;
+      layerCount.setCustomValidity("");
+      layerCount.removeAttribute("aria-invalid");
+      resetImport();
+      renderLayers();
+      updateResults();
+    }
+
+    layerCount.addEventListener("change", () => {
+      const importedCount = importedLayers ? importedLayers.filter((layer) => isCopperType(layer.type)).length : null;
+      if (importedCount !== null && Number(layerCount.value) === importedCount) return;
+      resetImport();
+      renderLayers();
+    });
+    mi10.addEventListener("change", updateResults);
+    impedance.addEventListener("change", updateResults);
+    cpk.addEventListener("change", updateResults);
+    foilSpec.addEventListener("change", updateResults);
+    foilSame.addEventListener("change", () => {
+      let perLayerValues = null;
+      if (foilSame.checked) {
+        savedPerLayerFoilValues = {};
+        layerRows.querySelectorAll('tr[data-type="foil"]').forEach((row) => {
+          savedPerLayerFoilValues[row.dataset.layerPosition] = row.querySelector('[data-field="foil-spec"]').value;
+        });
+      } else {
+        perLayerValues = savedPerLayerFoilValues;
+      }
+      const firstLayerValue = layerRows.querySelector('select[data-field="foil-spec"]')?.value || "";
+      if (foilSame.checked && !foilSpec.value && firstLayerValue) {
+        foilSpec.value = firstLayerValue;
+      }
+      sharedFoilField.hidden = !foilSame.checked;
+      foilSummary.hidden = !foilSame.checked;
+      updateFoilSpecCells(foilSpec.value, perLayerValues);
+      updateResults();
+    });
+    languageToggle.addEventListener("click", () => {
+      language = language === "th" ? "zh" : "th";
+      applyLanguage();
+    });
+    openAdminButton.addEventListener("click", openAdminPanel);
+    closeAdminButton.addEventListener("click", closeAdminPanel);
+    unlockAdminButton.addEventListener("click", authenticateAdmin);
+    saveConfigButton.addEventListener("click", saveAdminConfig);
+    resetConfigButton.addEventListener("click", resetConfig);
+    document.getElementById("add-foil-row").addEventListener("click", () => addAdminConfigRow("foil"));
+    document.getElementById("add-core-row").addEventListener("click", () => addAdminConfigRow("core"));
+    [foilConfigRows, coreConfigRows].forEach((tbody) => {
+      tbody.addEventListener("click", (event) => {
+        const button = event.target.closest("[data-remove-config-row]");
+        if (button) button.closest("tr").remove();
+      });
+    });
+    adminPasswordInput.addEventListener("keydown", (event) => {
+      if (event.key === "Enter") authenticateAdmin();
+    });
+    document.getElementById("clear-all").addEventListener("click", clearAll);
+    layerRows.addEventListener("input", clearCheck);
+    layerRows.addEventListener("change", clearCheck);
+    document.addEventListener("paste", (event) => {
+      const items = [...(event.clipboardData?.items || [])]
+        .filter((item) => item.kind === "file")
+        .map((item) => item.getAsFile());
+      const file = firstImageFile(items) || firstImageFile(event.clipboardData?.files);
+      if (!file) return;
+      event.preventDefault();
+      importImage(file);
+    });
+    document.addEventListener("dragover", (event) => {
+      if (![...(event.dataTransfer?.types || [])].includes("Files")) return;
+      event.preventDefault();
+      document.body.classList.add("dragging");
+    });
+    document.addEventListener("dragleave", (event) => {
+      if (!event.relatedTarget) document.body.classList.remove("dragging");
+    });
+    document.addEventListener("drop", (event) => {
+      if (!event.dataTransfer?.files?.length) return;
+      event.preventDefault();
+      document.body.classList.remove("dragging");
+      importImage(event.dataTransfer.files[0]);
+    });
+    document.getElementById("choose-image").addEventListener("click", () => imageFileInput.click());
+    imageFileInput.addEventListener("change", () => {
+      const file = imageFileInput.files[0];
+      imageFileInput.value = "";
+      if (file) importImage(file);
+    });
+    refreshFoilSelectors();
+    renderLayers();
+    applyLanguage();
+  </script>
+</body>
+</html>
