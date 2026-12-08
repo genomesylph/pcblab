@@ -262,6 +262,7 @@
     .source-image { flex: 0 0 auto; max-width: 100%; margin: 0; }
     .source-image img { display: block; max-width: 100%; max-height: 520px; border: 1px solid var(--blue-border); }
     .source-image .subtle { margin-bottom: 3px; }
+    .range-notice { margin-top: 2px; color: #8a4b08; font-size: .7rem; white-space: normal; max-width: 180px; }
     .tol-wrap { display: flex; align-items: center; gap: 3px; font-weight: 700; color: var(--blue-dark); }
     input.needs-check, select.needs-check { border: 2px solid #f59e0b; background: #fff7e6; }
 
@@ -569,6 +570,9 @@
         importOcrFailed: "สร้างโครงสร้าง {n} ชั้นแล้ว แต่โหลดตัวอ่านตัวเลขไม่ได้ (ต้องต่ออินเทอร์เน็ต) กรุณากรอกค่าเอง",
         importNotImage: "ไฟล์นี้ไม่ใช่ภาพ",
         tolerance: "± (mil)",
+        ppMixedFoil: "⚠ ทองแดงสองฝั่ง {oz} oz ใช้เกณฑ์ต่างกัน ใช้เกณฑ์ที่เข้มกว่า",
+        confirmClear: "ล้างค่าทั้งหมดหรือไม่? ค่าที่กรอกไว้จะหายทั้งหมด",
+        confirmImport: "นำเข้าภาพใหม่หรือไม่? ค่าที่วัดได้ที่กรอกไว้จะหายทั้งหมด",
         importNoColumns: "สร้างโครงสร้าง {n} ชั้นแล้ว แต่ไม่พบคอลัมน์ตัวเลขในภาพ (รูปแบบภาพนี้ยังไม่รองรับ) กรุณากรอกค่าเอง",
         needsCheck: "ค่านี้อ่านจากภาพไม่ชัด กรุณาตรวจ"
       },
@@ -630,6 +634,9 @@
         importOcrFailed: "已生成 {n} 层结构，但无法加载文字识别（需要联网），请手动填写数值",
         importNotImage: "该文件不是图片",
         tolerance: "± (mil)",
+        ppMixedFoil: "⚠ 两侧铜箔 {oz} oz 适用不同标准，已采用较严格的标准",
+        confirmClear: "确定清除所有数据吗？已填写的数值将全部清除",
+        confirmImport: "确定导入新图片吗？已填写的实测值将全部清除",
         importNoColumns: "已生成 {n} 层结构，但未在图片中找到数值列（暂不支持此图片格式），请手动填写数值",
         needsCheck: "此数值识别不确定，请核对"
       }
@@ -1252,13 +1259,6 @@
       input.setAttribute("aria-label", label);
       Object.entries(attributes).forEach(([key, value]) => input.setAttribute(key, value));
       input.addEventListener("input", () => {
-        const syncOuterField = input.dataset.syncOuterField;
-        if (syncOuterField) {
-          layerRows.querySelectorAll(`tr[data-type="outer"] [data-field="${syncOuterField}"]`)
-            .forEach((outerInput) => {
-              if (outerInput !== input) outerInput.value = input.value;
-            });
-        }
         updateResults();
       });
       return input;
@@ -1309,6 +1309,13 @@
         if (layer.adjacentFoilPosition !== undefined) {
           row.dataset.adjacentFoilPosition = String(layer.adjacentFoilPosition);
         }
+        if (layer.type === "pp") {
+          // Inner copper layers touching this PP (the standard sheet's "inner Cu"); outer layers do not count.
+          const touching = [layers[index - 1], layers[index + 1]]
+            .filter((neighbour) => neighbour && isCopperType(neighbour.type) && neighbour.type !== "outer")
+            .map((neighbour) => neighbour.position);
+          row.dataset.innerCopperPositions = (touching.length ? touching : [layer.adjacentFoilPosition]).join(",");
+        }
         if (Number.isFinite(layer.oz)) {
           row.dataset.oz = String(layer.oz);
         }
@@ -1320,14 +1327,11 @@
 
         const specCell = document.createElement("td");
         if (layer.type === "outer" || layer.type === "cu-spec") {
-          const syncOuter = layer.type === "outer";
           const min = createInput(`${layer.name} spec min`, {
-            placeholder: t("minRequired"), "data-field": "spec-min", required: "",
-            ...(syncOuter ? { "data-sync-outer-field": "spec-min" } : {})
+            placeholder: t("minRequired"), "data-field": "spec-min", required: ""
           });
           const max = createInput(`${layer.name} spec max`, {
-            placeholder: t("maxOptional"), "data-field": "spec-max",
-            ...(syncOuter ? { "data-sync-outer-field": "spec-max" } : {})
+            placeholder: t("maxOptional"), "data-field": "spec-max"
           });
           const inputs = document.createElement("div");
           inputs.className = "spec-range";
@@ -1422,6 +1426,7 @@
         let min = null;
         let max = null;
         let error = "";
+        let ppNotice = "";
 
         if (negativeInput) {
           error = t("negative");
@@ -1450,8 +1455,15 @@
             max = Math.round((spec + explicitTolerance) * 1e6) / 1e6;
           } else if (spec !== null) {
             if (type === "pp") {
-              const adjacentFoilOz = adjacentCopperOz(row.dataset.adjacentFoilPosition);
-              ({ min, max } = ppLimits(spec, adjacentFoilOz));
+              const positions = (row.dataset.innerCopperPositions || row.dataset.adjacentFoilPosition || "").split(",").filter(Boolean);
+              const ozValues = [...new Set(positions.map(adjacentCopperOz).filter(Number.isFinite))];
+              const options = (ozValues.length ? ozValues : [NaN]).map((oz) => ({ oz, ...ppLimits(spec, oz) }));
+              // Copper on the two sides falls under different rules: use the stricter (narrower) range and say so.
+              const strictest = options.reduce((best, option) => (option.max - option.min < best.max - best.min ? option : best));
+              ({ min, max } = strictest);
+              if (options.some((option) => option.min !== strictest.min || option.max !== strictest.max)) {
+                ppNotice = t("ppMixedFoil").replace("{oz}", ozValues.join(" / "));
+              }
             } else {
               ({ min, max } = coreTolerance(spec, Number(cpk.value)));
             }
@@ -1461,6 +1473,12 @@
         rangeCell.textContent = min !== null && max !== null
           ? `${formatNumber(min)} – ${Number.isFinite(max) ? formatNumber(max) : t("noMax")}`
           : "";
+        if (ppNotice) {
+          const notice = document.createElement("div");
+          notice.className = "range-notice";
+          notice.textContent = ppNotice;
+          rangeCell.append(notice);
+        }
 
         const actual = readNumber(row, "actual");
         result.className = "result";
@@ -2211,6 +2229,9 @@
             toleranceInput.value = String(spec.tolerance);
             if (uncertain) markCheck(toleranceInput);
           }
+        } else if (row.dataset.type === "outer") {
+          // Outer-layer spec is taken from another document: the user always types it.
+          return;
         } else {
           input = row.querySelector('[data-field="spec-min"]');
           if (spec && spec.tolerance !== null) {
@@ -2231,6 +2252,7 @@
     }
 
     async function importImage(file) {
+      if (hasEnteredData() && !window.confirm(t("confirmImport"))) return;
       resetImport();
       const runId = importRunId;
       if (!file || !file.type.startsWith("image/")) {
@@ -2309,7 +2331,12 @@
       return [...(list || [])].find((file) => file && file.type.startsWith("image/")) || null;
     }
 
+    function hasEnteredData() {
+      return [...layerRows.querySelectorAll('[data-field="actual"]')].some((input) => input.value.trim() !== "");
+    }
+
     function clearAll() {
+      if (!window.confirm(t("confirmClear"))) return;
       layerCount.value = "";
       mi10.value = "";
       impedance.value = "";
