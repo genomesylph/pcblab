@@ -557,7 +557,7 @@
         acc: "ACC",
         noMax: "ไม่มี Max",
         importTitle: "นำเข้าจากภาพ",
-        importHint: "วางภาพ (Ctrl+V) หรือลากไฟล์ภาพมาวางที่นี่ ระบบจะสร้างชั้นและกรอกค่าให้",
+        importHint: "คลิกที่ว่างของหน้าแล้ววางภาพ (Ctrl+V) หรือลากไฟล์ภาพมาวาง ระบบจะสร้างชั้นและกรอกค่าให้ · วางในช่องกรอกจะเป็นการวางค่าจาก Excel หลายช่องพร้อมกัน",
         chooseFile: "เลือกไฟล์ภาพ",
         importSource: "ภาพต้นฉบับ",
         importReading: "กำลังอ่านภาพ…",
@@ -621,7 +621,7 @@
         acc: "合格",
         noMax: "无上限",
         importTitle: "从图片导入",
-        importHint: "粘贴图片 (Ctrl+V) 或将图片拖到此处，系统将自动生成层并填写数值",
+        importHint: "点击页面空白处后粘贴图片 (Ctrl+V) 或拖入图片，系统将自动生成层并填写数值 · 在输入框中粘贴则一次填入从 Excel 复制的多个数值",
         chooseFile: "选择图片文件",
         importSource: "原图",
         importReading: "正在读取图片…",
@@ -2404,7 +2404,46 @@
     document.getElementById("clear-all").addEventListener("click", clearAll);
     layerRows.addEventListener("input", clearCheck);
     layerRows.addEventListener("change", clearCheck);
+    // Paste into a box of the layer table: values copied from Excel fill several boxes at once
+    // (one Excel row per layer row, going down; Excel columns go to the next boxes in the same row).
+    function pasteIntoTable(target, text) {
+      const lines = text.replace(/\r/g, "").split("\n");
+      while (lines.length && lines[lines.length - 1].trim() === "") lines.pop();
+      if (!lines.length || (lines.length === 1 && !lines[0].includes("\t"))) return false;
+      const field = target.dataset.field;
+      const rows = [...layerRows.querySelectorAll("tr[data-type]")];
+      const startRow = rows.indexOf(target.closest("tr"));
+      const targetRows = rows.slice(startRow).filter((row) => row.querySelector(`input[data-field="${field}"]`));
+      lines.forEach((line, lineIndex) => {
+        const row = targetRows[lineIndex];
+        if (!row) return;
+        const inputs = [...row.querySelectorAll("input[data-field]")];
+        const first = inputs.indexOf(row.querySelector(`input[data-field="${field}"]`));
+        line.split("\t").forEach((cell, cellIndex) => {
+          const input = inputs[first + cellIndex];
+          const value = cell.trim().replace(/\s+/g, "").replace(/,/g, ".");
+          if (!input || value === "") return;
+          input.value = value;
+          input.classList.remove("needs-check");
+          input.removeAttribute("title");
+        });
+      });
+      updateResults();
+      return true;
+    }
+
+    // Paste on the page itself imports a stack-up image; paste into a text box never does.
     document.addEventListener("paste", (event) => {
+      const target = event.target;
+      const inField = target instanceof Element && target.closest("input, select, textarea, [contenteditable]");
+      if (inField) {
+        if (layerRows.contains(target) && target.matches("input[data-field]")) {
+          const text = event.clipboardData?.getData("text/plain") || "";
+          if (pasteIntoTable(target, text)) event.preventDefault();
+        }
+        return;
+      }
+      if (!adminModal.hidden) return;
       const items = [...(event.clipboardData?.items || [])]
         .filter((item) => item.kind === "file")
         .map((item) => item.getAsFile());
