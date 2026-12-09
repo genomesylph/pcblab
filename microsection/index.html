@@ -2404,28 +2404,47 @@
     document.getElementById("clear-all").addEventListener("click", clearAll);
     layerRows.addEventListener("input", clearCheck);
     layerRows.addEventListener("change", clearCheck);
-    // Paste into a box of the layer table: values copied from Excel fill several boxes at once
-    // (one Excel row per layer row, going down; Excel columns go to the next boxes in the same row).
+    // Paste into a box of the layer table: values copied from Excel run straight down, one value per row,
+    // starting at that box and never skipping a row. Fewer values than rows: only that many rows are filled.
+    // Several Excel columns: the next values go to the next boxes in the same row.
+    function setPastedValue(box, raw) {
+      const value = raw.trim().replace(/\s+/g, "").replace(/,/g, ".");
+      if (value === "") return;
+      box.classList.remove("needs-check");
+      box.removeAttribute("title");
+      if (box.tagName === "SELECT") {
+        const oz = String(Number(value.replace(/oz$/i, "")));
+        if ([...box.options].some((option) => option.value === oz)) {
+          box.value = oz;
+        } else {
+          box.value = "";
+          markCheck(box);
+        }
+        return;
+      }
+      box.value = value;
+    }
+
     function pasteIntoTable(target, text) {
       const lines = text.replace(/\r/g, "").split("\n");
       while (lines.length && lines[lines.length - 1].trim() === "") lines.pop();
       if (!lines.length || (lines.length === 1 && !lines[0].includes("\t"))) return false;
-      const field = target.dataset.field;
       const rows = [...layerRows.querySelectorAll("tr[data-type]")];
       const startRow = rows.indexOf(target.closest("tr"));
-      const targetRows = rows.slice(startRow).filter((row) => row.querySelector(`input[data-field="${field}"]`));
+      const cellIndex = [...target.closest("tr").children].indexOf(target.closest("td"));
+      const field = target.dataset.field;
       lines.forEach((line, lineIndex) => {
-        const row = targetRows[lineIndex];
+        const row = rows[startRow + lineIndex];
         if (!row) return;
-        const inputs = [...row.querySelectorAll("input[data-field]")];
-        const first = inputs.indexOf(row.querySelector(`input[data-field="${field}"]`));
-        line.split("\t").forEach((cell, cellIndex) => {
-          const input = inputs[first + cellIndex];
-          const value = cell.trim().replace(/\s+/g, "").replace(/,/g, ".");
-          if (!input || value === "") return;
-          input.value = value;
-          input.classList.remove("needs-check");
-          input.removeAttribute("title");
+        const cell = row.children[cellIndex];
+        const box = lineIndex === 0
+          ? target
+          : cell && (cell.querySelector(`[data-field="${field}"]`) || cell.querySelector("input[data-field], select[data-field]"));
+        if (!box) return;
+        const boxes = [...row.querySelectorAll("input[data-field], select[data-field]")];
+        const first = boxes.indexOf(box);
+        line.split("\t").forEach((value, offset) => {
+          if (boxes[first + offset]) setPastedValue(boxes[first + offset], value);
         });
       });
       updateResults();
