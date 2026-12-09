@@ -65,6 +65,8 @@
       cursor: pointer;
     }
     .admin-button:hover { background: var(--blue-soft); }
+    .home-link { display: inline-flex; align-items: center; text-decoration: none; }
+    .home-link[hidden] { display: none; }
 
     .panel {
       margin: 7px 0;
@@ -162,73 +164,64 @@
     }
     .admin-modal[hidden] { display: none !important; }
     .admin-card {
-      width: min(980px, 100%);
+      width: min(860px, 100%);
       max-height: calc(100vh - 32px);
       overflow-y: auto;
       background: #fff;
       border: 1px solid var(--blue-border);
       border-radius: 8px;
       box-shadow: 0 12px 28px rgba(17, 24, 39, 0.18);
-      padding: 16px;
+      padding: 16px 18px;
     }
-    .admin-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 10px;
-      margin-bottom: 12px;
-    }
-    .admin-card h3 { margin: 0; color: var(--blue-dark); }
-    .admin-row {
-      display: flex;
-      gap: 8px;
-      align-items: center;
-      margin-bottom: 12px;
-      flex-wrap: wrap;
-    }
-    .admin-section { margin: 14px 0; }
-    .admin-section h4 { margin: 0 0 6px; color: var(--blue-dark); }
-    .admin-section p { margin: 0 0 8px; }
-    .admin-table { width: 100%; min-width: 560px; border-collapse: collapse; }
-    .admin-table th, .admin-table td { padding: 4px; border: 1px solid #dce8f7; }
-    .admin-table input { min-width: 76px; min-height: 30px; margin: 0; }
-    .admin-table button { padding: 5px 8px; }
+    .admin-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; margin-bottom: 10px; }
+    .admin-card h3 { margin: 0; color: var(--blue-dark); font-size: 1.15rem; }
+    .admin-login { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; padding: 10px; background: var(--blue-soft); border-radius: 6px; }
+    .admin-login label { font-size: .85rem; }
+    .admin-login input { width: 220px; margin: 0; }
+    .admin-note { margin: 0 0 10px; padding: 8px 10px; background: #fff7e6; border: 1px solid #f5d9a6; border-radius: 6px; color: #8a4b08; font-size: .82rem; }
+    .admin-section { margin: 0 0 14px; padding: 10px 12px 12px; border: 1px solid var(--blue-border); border-radius: 6px; }
+    .admin-section h4 { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; color: var(--blue-dark); font-size: .95rem; }
+    .admin-step { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--blue); color: #fff; font-size: .78rem; }
     .admin-table-wrap { overflow-x: auto; }
-    .admin-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-      gap: 8px;
-    }
-    .admin-grid label { font-size: .76rem; }
-    .admin-actions {
-      display: flex;
-      justify-content: flex-end;
-      gap: 8px;
-      flex-wrap: wrap;
-      margin-top: 12px;
-    }
-    .admin-actions button {
-      min-height: 32px;
-      padding: 6px 12px;
-      border: 1px solid var(--blue-border);
+    .spec-table { width: 100%; min-width: 0; border-collapse: collapse; font-size: .86rem; }
+    .spec-table th { background: #1e3a6e; color: #fff; font-weight: 650; padding: 6px 8px; text-align: center; border: 1px solid #1e3a6e; }
+    .spec-table td { padding: 4px 8px; border: 1px solid #dce8f7; text-align: center; white-space: nowrap; }
+    .spec-table tbody tr:nth-child(even) td { background: #f3f7fc; }
+    .spec-table td.merged { background: #fff !important; }
+    .spec-table input { width: 84px; min-width: 0; min-height: 28px; margin: 0; padding: 3px 6px; text-align: center; }
+    .spec-table input.mini, .admin-inline input.mini { width: 62px; }
+    .spec-table .core-range { display: inline-flex; align-items: center; gap: 4px; }
+    .spec-table .core-to { min-width: 64px; text-align: left; color: #34516a; }
+    .action-col { width: 52px; }
+    .row-delete { border: 0; background: none; color: #991b1b; cursor: pointer; font: inherit; font-size: .8rem; }
+    .row-delete:hover { text-decoration: underline; }
+    .admin-add { margin-top: 6px; border: 1px dashed var(--blue-border); background: #fff; color: var(--blue-dark); border-radius: 4px; padding: 4px 10px; font: inherit; font-size: .82rem; cursor: pointer; }
+    .admin-add:hover { background: var(--blue-soft); }
+    .admin-inline { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 8px; font-size: .86rem; }
+    .admin-inline input { margin: 0; min-height: 28px; padding: 3px 6px; text-align: center; }
+    .admin-form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 8px 12px; align-items: end; }
+    .admin-form-grid label { font-size: .8rem; }
+    .admin-check { display: flex; align-items: center; gap: 6px; min-height: 34px; }
+    .admin-check input { width: auto; min-height: auto; margin: 0; }
+    .admin-help { margin: 8px 0 0; }
+    .admin-actions { display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; margin-top: 4px; }
+    .admin-primary, .admin-ghost {
+      min-height: 34px;
+      padding: 6px 14px;
       border-radius: 4px;
-      background: #fff;
-      color: var(--blue-dark);
       font: inherit;
+      font-size: .86rem;
       cursor: pointer;
     }
-    .admin-actions .primary {
-      background: var(--blue);
-      color: #fff;
-      border-color: var(--blue);
-    }
-    .admin-actions .primary:hover { background: var(--blue-dark); }
-    .admin-status {
-      min-height: 18px;
-      margin-top: 8px;
-      color: #991b1b;
-      font-size: .78rem;
-    }
+    .admin-primary { background: var(--blue); color: #fff; border: 1px solid var(--blue); }
+    .admin-primary:hover { background: var(--blue-dark); }
+    .admin-primary:disabled { opacity: .6; cursor: wait; }
+    .admin-ghost { background: #fff; color: var(--blue-dark); border: 1px solid var(--blue-border); }
+    .admin-ghost:hover { background: var(--blue-soft); }
+    .admin-editor-readonly input { background: #f6f8fb; color: #34516a; }
+    .admin-status { min-height: 18px; margin-top: 8px; font-size: .82rem; color: #991b1b; }
+    .admin-status.ok { color: #166534; }
+    .admin-status.busy { color: #34516a; }
 
     .import-panel { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
     .import-panel h2 { margin: 0; }
@@ -277,6 +270,7 @@
     <header class="page-header">
       <h1 id="page-title">ตรวจสอบความหนาชั้น PCB</h1>
       <div class="header-actions">
+        <a id="home-link" class="admin-button home-link" href="../" hidden>← PCB Lab</a>
         <button id="open-admin" class="admin-button" type="button" data-admin-i18n="openAdmin">ตั้งค่า</button>
         <button id="clear-all" class="clear-button" type="button">ล้างค่าทั้งหมด</button>
         <button id="language-toggle" class="language-button" type="button" aria-label="切换语言">中文</button>
@@ -371,66 +365,84 @@
   <div id="admin-modal" class="admin-modal" hidden>
     <div class="admin-card" role="dialog" aria-modal="true" aria-labelledby="admin-title">
       <div class="admin-header">
-        <h3 id="admin-title" data-admin-i18n="title">ตั้งค่าเกณฑ์</h3>
-        <button id="close-admin" type="button" class="admin-actions-button" data-admin-i18n="close">ปิด</button>
+        <div>
+          <h3 id="admin-title" data-admin-i18n="title">ตั้งค่าสเปก</h3>
+          <div id="admin-source" class="subtle"></div>
+        </div>
+        <button id="close-admin" type="button" class="admin-ghost" data-admin-i18n="close">ปิด</button>
       </div>
-      <div class="admin-row">
-        <label for="admin-password" style="min-width: 160px;" data-admin-i18n="passwordPrompt">รหัสผ่าน</label>
-        <input id="admin-password" type="password" placeholder="กรอกรหัสผ่าน" style="min-width: 180px;">
-        <button id="unlock-admin" type="button" class="primary" data-admin-i18n="unlock">เข้าใช้งาน</button>
+      <div id="admin-login" class="admin-login">
+        <label for="admin-password" data-admin-i18n="passwordPrompt">รหัสผ่าน</label>
+        <input id="admin-password" type="password" autocomplete="current-password">
+        <button id="unlock-admin" type="button" class="admin-primary" data-admin-i18n="unlock">เข้าสู่การตั้งค่า</button>
       </div>
+      <p id="admin-readonly-note" class="admin-note" hidden data-admin-i18n="readonlyNote"></p>
       <div id="admin-editor" hidden>
         <section class="admin-section">
-          <h4 data-admin-i18n="passwordSection">รหัสผ่านสำหรับเข้าตั้งค่า</h4>
-          <label for="admin-new-password" data-admin-i18n="passwordLabel">รหัสผ่าน (แก้ไขได้)</label>
-          <input id="admin-new-password" type="text" autocomplete="new-password">
-        </section>
-        <section class="admin-section">
-          <h4 data-admin-i18n="foilSection">Foil — เกณฑ์ตามขนาด oz</h4>
+          <h4><span class="admin-step">1</span><span data-admin-i18n="copperSection">ทองแดง — ความหนา (mil)</span></h4>
           <div class="admin-table-wrap">
-            <table class="admin-table">
-              <thead><tr><th data-admin-i18n="ozHeader">ขนาด (oz)</th><th data-admin-i18n="minHeader">Min (mil)</th><th data-admin-i18n="maxHeader">Max (mil)</th><th></th></tr></thead>
-              <tbody id="admin-foil-rows"></tbody>
+            <table class="spec-table">
+              <thead><tr><th data-admin-i18n="ozHeader">ขนาด (oz)</th><th data-admin-i18n="minHeader">Min (mil)</th><th data-admin-i18n="maxHeader">Max (mil)</th><th class="action-col"></th></tr></thead>
+              <tbody id="admin-copper-rows"></tbody>
             </table>
           </div>
-          <button id="add-foil-row" type="button" data-admin-i18n="addFoil">เพิ่มขนาด Foil</button>
+          <button id="add-copper-row" type="button" class="admin-add" data-admin-i18n="addCopper">+ เพิ่มขนาดทองแดง</button>
         </section>
         <section class="admin-section">
-          <h4 data-admin-i18n="ppSection">PP — เกณฑ์ความคลาดเคลื่อน</h4>
-          <div class="admin-grid">
-            <label><span data-admin-i18n="miMin">MI 10%: Min (%)</span><input id="pp-mi-min" type="number" step="any"></label>
-            <label><span data-admin-i18n="miMax">MI 10%: Max (%)</span><input id="pp-mi-max" type="number" step="any"></label>
-            <label><span data-admin-i18n="foilCutoff">Impedance: Foil ต่ำกว่า (oz)</span><input id="pp-foil-cutoff" type="number" step="any"></label>
-            <label><span data-admin-i18n="lowSpecMax">ช่วง Spec แรก ถึง (mil)</span><input id="pp-low-spec-max" type="number" step="any"></label>
-            <label><span data-admin-i18n="lowMinOffset">ช่วงแรก Min ลด (mil)</span><input id="pp-low-min-offset" type="number" step="any"></label>
-            <label><span data-admin-i18n="lowMaxOffset">ช่วงแรก Max เพิ่ม (mil)</span><input id="pp-low-max-offset" type="number" step="any"></label>
-            <label><span data-admin-i18n="midSpecMax">ช่วง Spec ที่สอง ถึง (mil)</span><input id="pp-mid-spec-max" type="number" step="any"></label>
-            <label><span data-admin-i18n="midMinOffset">ช่วงที่สอง Min ลด (mil)</span><input id="pp-mid-min-offset" type="number" step="any"></label>
-            <label><span data-admin-i18n="midMaxOffset">ช่วงที่สอง Max เพิ่ม (mil)</span><input id="pp-mid-max-offset" type="number" step="any"></label>
-            <label><span data-admin-i18n="impMin">Impedance ช่วง Spec สูง: Min (%)</span><input id="pp-imp-min" type="number" step="any"></label>
-            <label><span data-admin-i18n="impMax">Impedance ช่วง Spec สูง: Max (%)</span><input id="pp-imp-max" type="number" step="any"></label>
-            <label><span data-admin-i18n="defaultMin">เกณฑ์ทั่วไป: Min (%)</span><input id="pp-default-min" type="number" step="any"></label>
-            <label><span data-admin-i18n="defaultMax">เกณฑ์ทั่วไป: Max (%)</span><input id="pp-default-max" type="number" step="any"></label>
+          <h4><span class="admin-step">2</span><span data-admin-i18n="ppSection">PP — ค่าความคลาดเคลื่อน</span></h4>
+          <div class="admin-table-wrap">
+            <table class="spec-table pp-table">
+              <thead><tr><th data-admin-i18n="ppCondition">ทองแดงชั้นใน / ความหนา T</th><th data-admin-i18n="ppImpedance">มี Impedance</th><th data-admin-i18n="ppNonImpedance">ไม่มี Impedance</th></tr></thead>
+              <tbody>
+                <tr>
+                  <td>&lt; <input data-pp="foilCutoffOz" type="number" step="any" class="mini"> oz ; T ≤ <input data-pp="lowSpecMax" type="number" step="any" class="mini"> mil</td>
+                  <td>± <input data-pp="lowTolMil" type="number" step="any" class="mini"> mil</td>
+                  <td rowspan="4" class="merged">± <input data-pp="nonImpedancePct" type="number" step="any" class="mini"> %</td>
+                </tr>
+                <tr>
+                  <td>&lt; <span data-pp-text="foilCutoffOz"></span> oz ; <span data-pp-text="lowSpecMax"></span> &lt; T ≤ <input data-pp="midSpecMax" type="number" step="any" class="mini"> mil</td>
+                  <td>± <input data-pp="midTolMil" type="number" step="any" class="mini"> mil</td>
+                </tr>
+                <tr>
+                  <td>&lt; <span data-pp-text="foilCutoffOz"></span> oz ; T &gt; <span data-pp-text="midSpecMax"></span> mil</td>
+                  <td>± <input data-pp="highTolPct" type="number" step="any" class="mini"> %</td>
+                </tr>
+                <tr>
+                  <td>≥ <span data-pp-text="foilCutoffOz"></span> oz (<span data-admin-i18n="allT">ทุกความหนา</span>)</td>
+                  <td>± <input data-pp="thickFoilPct" type="number" step="any" class="mini"> %</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="admin-inline">
+            <strong data-admin-i18n="miLabel">PP ใช้ MI 10%</strong>
+            <span>± <input data-pp="miPct" type="number" step="any" class="mini"> %</span>
+            <span class="subtle" data-admin-i18n="miNote"></span>
           </div>
         </section>
         <section class="admin-section">
-          <h4 data-admin-i18n="coreSection">Core — ตาราง tolerance (mm)</h4>
+          <h4><span class="admin-step">3</span><span data-admin-i18n="coreSection">Core — ค่าความคลาดเคลื่อน (mm)</span></h4>
           <div class="admin-table-wrap">
-            <table class="admin-table">
-              <thead><tr><th data-admin-i18n="coreStart">เริ่มใช้เมื่อ Spec ≥ (mm)</th><th data-admin-i18n="coreGrade1">ระดับสอง B/L (mm)</th><th data-admin-i18n="coreGrade2">ระดับสาม C/M (mm)</th><th></th></tr></thead>
+            <table class="spec-table">
+              <thead><tr><th data-admin-i18n="coreThickness">ความหนาแผ่น (mm)</th><th data-admin-i18n="coreClass2">Class 2 · ระดับสอง (B/L) ±</th><th data-admin-i18n="coreClass3">Class 3 · ระดับสาม (C/M) ±</th><th class="action-col"></th></tr></thead>
               <tbody id="admin-core-rows"></tbody>
             </table>
           </div>
-          <button id="add-core-row" type="button" data-admin-i18n="addCore">เพิ่มช่วง Core</button>
-          <div class="admin-grid" style="margin-top: 8px;">
-            <label><span data-admin-i18n="coreFallbackLimit">ใช้ค่าเริ่มต้นสำรองเมื่อ Spec &gt; (mm)</span><input id="core-fallback-limit" type="number" step="any"></label>
-            <label><span data-admin-i18n="coreFallbackGrade1">ค่า B/L สำรอง (mm)</span><input id="core-fallback-grade1" type="number" step="any"></label>
-            <label><span data-admin-i18n="coreFallbackGrade2">ค่า C/M สำรอง (mm)</span><input id="core-fallback-grade2" type="number" step="any"></label>
-          </div>
+          <button id="add-core-row" type="button" class="admin-add" data-admin-i18n="addCore">+ เพิ่มช่วงความหนา</button>
         </section>
-        <div class="admin-actions">
-          <button id="reset-config" type="button" data-admin-i18n="reset">คืนค่าเริ่มต้น</button>
-          <button id="save-config" type="button" class="primary" data-admin-i18n="save">บันทึก</button>
+        <section id="admin-save-section" class="admin-section">
+          <h4><span class="admin-step">4</span><span data-admin-i18n="saveSection">รหัสผ่านและการบันทึก</span></h4>
+          <div class="admin-form-grid">
+            <label><span data-admin-i18n="newPassword">รหัสผ่านใหม่</span><input id="admin-new-password" type="password" autocomplete="new-password"></label>
+            <label><span data-admin-i18n="token">GitHub token</span><input id="admin-token" type="password" autocomplete="off"></label>
+            <label class="admin-check"><input id="admin-remember-token" type="checkbox"><span data-admin-i18n="rememberToken">จำ token ไว้ในเครื่องนี้</span></label>
+          </div>
+          <p class="subtle admin-help"><span data-admin-i18n="tokenHelp"></span> <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener" data-admin-i18n="tokenLink">สร้าง token</a></p>
+        </section>
+        <div id="admin-actions" class="admin-actions">
+          <button id="download-offline" type="button" class="admin-ghost" data-admin-i18n="downloadOffline">ดาวน์โหลดไฟล์ออฟไลน์</button>
+          <button id="reset-config" type="button" class="admin-ghost" data-admin-i18n="reset">ใส่ค่ามาตรฐานโรงงาน</button>
+          <button id="save-config" type="button" class="admin-primary" data-admin-i18n="save">บันทึกให้ทุกเครื่อง</button>
         </div>
       </div>
       <div id="admin-status" class="admin-status" aria-live="polite"></div>
@@ -456,14 +468,21 @@
     const openAdminButton = document.getElementById("open-admin");
     const adminModal = document.getElementById("admin-modal");
     const adminPasswordInput = document.getElementById("admin-password");
+    const adminLogin = document.getElementById("admin-login");
+    const adminReadonlyNote = document.getElementById("admin-readonly-note");
+    const adminSource = document.getElementById("admin-source");
     const adminNewPassword = document.getElementById("admin-new-password");
+    const adminToken = document.getElementById("admin-token");
+    const adminRememberToken = document.getElementById("admin-remember-token");
+    const adminSaveSection = document.getElementById("admin-save-section");
+    const adminActions = document.getElementById("admin-actions");
     const unlockAdminButton = document.getElementById("unlock-admin");
     const adminEditor = document.getElementById("admin-editor");
     const adminStatus = document.getElementById("admin-status");
     const closeAdminButton = document.getElementById("close-admin");
     const resetConfigButton = document.getElementById("reset-config");
     const saveConfigButton = document.getElementById("save-config");
-    const foilConfigRows = document.getElementById("admin-foil-rows");
+    const copperConfigRows = document.getElementById("admin-copper-rows");
     const coreConfigRows = document.getElementById("admin-core-rows");
     let language = "th";
     let savedPerLayerFoilValues = {};
@@ -474,42 +493,91 @@
     const sourceImage = document.getElementById("source-image");
     const sourceImageImg = document.getElementById("source-image-img");
 
-    const defaultConfig = {
-      schemaVersion: 2,
-      password: "QWE123qwe",
-      foilLimits: {
-        0.5: [0.449, 0.741],
-        1: [0.98, 1.485],
-        1.5: [1.62, 1.98],
-        2: [2.193, 2.971],
-        3: [3.412, 3.938]
+    // Factory standard (PCB copper thickness / PP dielectric / core thickness tolerance sheet).
+    // The online version replaces these values with microsection/config.json saved from the settings page.
+    const defaultConfig = /*CONFIG*/{
+      "schemaVersion": 3,
+      "passwordHash": "508e6c2544515af70367ef5222a25b507171740791f4609d78635adcc22dcae8",
+      "copper": [
+        { "oz": 0.5, "min": 0.449, "max": 0.741 },
+        { "oz": 1, "min": 0.98, "max": 1.485 },
+        { "oz": 1.5, "min": 1.62, "max": 1.98 },
+        { "oz": 2, "min": 2.193, "max": 2.971 },
+        { "oz": 3, "min": 3.412, "max": 3.938 }
+      ],
+      "pp": {
+        "foilCutoffOz": 2,
+        "lowSpecMax": 5,
+        "midSpecMax": 6,
+        "lowTolMil": 0.5,
+        "midTolMil": 0.6,
+        "highTolPct": 10,
+        "thickFoilPct": 20,
+        "nonImpedancePct": 20,
+        "miPct": 10
       },
-      pp: {
-        mi10: { minMultiplier: 0.9, maxMultiplier: 1.1 },
-        impedance: { lowSpec: { minOffset: 0.5, maxOffset: 0.5 }, midSpec: { minOffset: 0.6, maxOffset: 0.6 }, fallback: { minMultiplier: 0.9, maxMultiplier: 1.1 } },
-        default: { minMultiplier: 0.8, maxMultiplier: 1.2 },
-        foilCutoffOz: 2,
-        lowSpecMax: 5,
-        midSpecMax: 6
-      },
-      coreTolerance: {
-        rows: [
-          { minMm: 0, grade1: 0.018, grade2: 0.013 },
-          { minMm: 0.12, grade1: 0.025, grade2: 0.018 },
-          { minMm: 0.165, grade1: 0.038, grade2: 0.025 },
-          { minMm: 0.3, grade1: 0.05, grade2: 0.038 },
-          { minMm: 0.5, grade1: 0.064, grade2: 0.05 },
-          { minMm: 0.786, grade1: 0.1, grade2: 0.075 },
-          { minMm: 1.04, grade1: 0.13, grade2: 0.075 },
-          { minMm: 1.675, grade1: 0.18, grade2: 0.1 },
-          { minMm: 2.565, grade1: 0.23, grade2: 0.13 }
-        ],
-        fallbackAboveMm: 3.579,
-        defaults: { grade1: 0.3, grade2: 0.15 }
-      }
-    };
+      "core": [
+        { "fromMm": 0.025, "class2": 0.018, "class3": 0.013 },
+        { "fromMm": 0.12, "class2": 0.025, "class3": 0.018 },
+        { "fromMm": 0.165, "class2": 0.038, "class3": 0.025 },
+        { "fromMm": 0.3, "class2": 0.05, "class3": 0.038 },
+        { "fromMm": 0.5, "class2": 0.064, "class3": 0.05 },
+        { "fromMm": 0.786, "class2": 0.1, "class3": 0.075 },
+        { "fromMm": 1.04, "class2": 0.13, "class3": 0.075 },
+        { "fromMm": 1.675, "class2": 0.18, "class3": 0.1 },
+        { "fromMm": 2.565, "class2": 0.23, "class3": 0.13 },
+        { "fromMm": 3.58, "class2": 0.3, "class3": 0.15 }
+      ]
+    }/*END_CONFIG*/;
 
-    let appConfig = loadConfig();
+    const CONFIG_REPO = "genomesylph/pcblab";
+    const CONFIG_PATH = "microsection/config.json";
+    const TOKEN_KEY = "pcblab-github-token";
+    let configSource = "builtin";
+
+    function cloneData(data) {
+      return JSON.parse(JSON.stringify(data));
+    }
+
+    function isValidConfig(raw) {
+      const number = (value) => typeof value === "number" && Number.isFinite(value) && value >= 0;
+      return Boolean(raw && raw.schemaVersion === 3 && typeof raw.passwordHash === "string"
+        && Array.isArray(raw.copper) && raw.copper.length && raw.copper.every((row) => number(row.oz) && number(row.min) && number(row.max))
+        && raw.pp && ["foilCutoffOz", "lowSpecMax", "midSpecMax", "lowTolMil", "midTolMil", "highTolPct", "thickFoilPct", "nonImpedancePct", "miPct"].every((key) => number(raw.pp[key]))
+        && Array.isArray(raw.core) && raw.core.length && raw.core.every((row) => number(row.fromMm) && number(row.class2) && number(row.class3)));
+    }
+
+    // Sorted copy, plus a lookup of copper limits by oz ("0.5" -> [min, max]) that is not saved.
+    function prepareConfig(raw) {
+      const config = cloneData(raw);
+      config.copper.sort((a, b) => a.oz - b.oz);
+      config.core.sort((a, b) => a.fromMm - b.fromMm);
+      Object.defineProperty(config, "foilLimits", {
+        value: Object.fromEntries(config.copper.map((row) => [String(row.oz), [row.min, row.max]])),
+        enumerable: false
+      });
+      return config;
+    }
+
+    let appConfig = prepareConfig(defaultConfig);
+
+    // Online: everyone uses the settings saved on the website (config.json next to this page).
+    async function loadSharedConfig() {
+      if (!ONLINE_OCR) return;
+      try {
+        const response = await fetch(`config.json?t=${Date.now()}`, { cache: "no-store" });
+        if (!response.ok) return;
+        const raw = await response.json();
+        if (!isValidConfig(raw)) return;
+        appConfig = prepareConfig(raw);
+        configSource = "shared";
+        refreshFoilSelectors();
+        updateResults();
+        updateAdminSource();
+      } catch (error) {
+        // Not published yet or no connection: keep the factory standard built into the page.
+      }
+    }
 
     const translations = {
       th: {
@@ -561,6 +629,7 @@
         chooseFile: "เลือกไฟล์ภาพ",
         importSource: "ภาพต้นฉบับ",
         importReading: "กำลังอ่านภาพ…",
+        importReadingNumbers: "สร้างโครงสร้าง {n} ชั้นแล้ว กำลังอ่านตัวเลข…",
         importLoadingOcr: "สร้างโครงสร้าง {n} ชั้นแล้ว กำลังอ่านตัวเลข (ครั้งแรกต้องโหลดตัวอ่าน อาจใช้เวลาสักครู่)…",
         importDone: "สร้าง {n} ชั้นและกรอกค่าจากภาพแล้ว โปรดเทียบกับภาพต้นฉบับอีกครั้ง",
         importDoneCheck: "สร้าง {n} ชั้นและกรอกค่าจากภาพแล้ว มี {k} ค่าที่อ่านไม่ชัด (สีส้ม) กรุณาตรวจ",
@@ -625,6 +694,7 @@
         chooseFile: "选择图片文件",
         importSource: "原图",
         importReading: "正在读取图片…",
+        importReadingNumbers: "已生成 {n} 层结构，正在识别数字…",
         importLoadingOcr: "已生成 {n} 层结构，正在识别数字（首次需加载识别程序，可能需要一些时间）…",
         importDone: "已从图片生成 {n} 层并填写数值，请再与原图核对",
         importDoneCheck: "已从图片生成 {n} 层并填写数值，其中 {k} 个数值识别不确定（橙色标记），请核对",
@@ -645,55 +715,56 @@
     const adminTranslations = {
       th: {
         openAdmin: "ตั้งค่า",
-        title: "ตั้งค่าเกณฑ์",
+        title: "ตั้งค่าสเปก",
         close: "ปิด",
         passwordPrompt: "รหัสผ่าน",
         passwordPlaceholder: "กรอกรหัสผ่าน",
-        unlock: "เข้าใช้งาน",
-        passwordSection: "รหัสผ่านสำหรับเข้าตั้งค่า",
-        passwordLabel: "รหัสผ่าน (แก้ไขได้)",
-        foilSection: "Foil — เกณฑ์ตามขนาด oz",
+        unlock: "เข้าสู่การตั้งค่า",
+        readonlyNote: "ไฟล์ออฟไลน์นี้ใช้ค่าสเปกที่ฝังอยู่ในไฟล์ ดูได้อย่างเดียว ถ้าสเปกเปลี่ยน ให้ดาวน์โหลดไฟล์ออฟไลน์ใหม่จากหน้าตั้งค่าบนเว็บ",
+        configShared: "ค่าที่ใช้อยู่: ค่าที่บันทึกไว้บนเว็บ (ใช้ร่วมกันทุกเครื่อง)",
+        configBuiltin: "ค่าที่ใช้อยู่: ค่ามาตรฐานโรงงานในไฟล์ (ยังไม่เคยบันทึกบนเว็บ หรือโหลดค่าจากเว็บไม่ได้)",
+        copperSection: "ทองแดง — ความหนา (mil)",
         ozHeader: "ขนาด (oz)",
         minHeader: "Min (mil)",
         maxHeader: "Max (mil)",
-        addFoil: "เพิ่มขนาด Foil",
-        ppSection: "PP — เกณฑ์ความคลาดเคลื่อน",
-        miMin: "MI 10%: Min (%)",
-        miMax: "MI 10%: Max (%)",
-        foilCutoff: "Impedance: Foil ต่ำกว่า (oz)",
-        lowSpecMax: "ช่วง Spec แรก ถึง (mil)",
-        lowMinOffset: "ช่วงแรก Min ลด (mil)",
-        lowMaxOffset: "ช่วงแรก Max เพิ่ม (mil)",
-        midSpecMax: "ช่วง Spec ที่สอง ถึง (mil)",
-        midMinOffset: "ช่วงที่สอง Min ลด (mil)",
-        midMaxOffset: "ช่วงที่สอง Max เพิ่ม (mil)",
-        impMin: "Impedance ช่วง Spec สูง: Min (%)",
-        impMax: "Impedance ช่วง Spec สูง: Max (%)",
-        defaultMin: "เกณฑ์ทั่วไป: Min (%)",
-        defaultMax: "เกณฑ์ทั่วไป: Max (%)",
-        coreSection: "Core — ตาราง tolerance (mm)",
-        coreStart: "เริ่มใช้เมื่อ Spec ≥ (mm)",
-        coreGrade1: "ระดับสอง B/L (mm)",
-        coreGrade2: "ระดับสาม C/M (mm)",
-        addCore: "เพิ่มช่วง Core",
-        coreFallbackLimit: "ใช้ค่าเริ่มต้นสำรองเมื่อ Spec > (mm)",
-        coreFallbackGrade1: "ค่า B/L สำรอง (mm)",
-        coreFallbackGrade2: "ค่า C/M สำรอง (mm)",
-        reset: "คืนค่าเริ่มต้น",
-        save: "บันทึก",
+        addCopper: "+ เพิ่มขนาดทองแดง",
+        ppSection: "PP — ค่าความคลาดเคลื่อน",
+        ppCondition: "ทองแดงชั้นใน / ความหนา T",
+        ppImpedance: "มี Impedance",
+        ppNonImpedance: "ไม่มี Impedance",
+        allT: "ทุกความหนา",
+        miLabel: "PP ใช้ MI 10%",
+        miNote: "ใช้แทนตารางด้านบน เมื่อเลือก \"ชั้น PP ใช้ MI 10%\" = Yes",
+        coreSection: "Core — ค่าความคลาดเคลื่อน (mm)",
+        coreThickness: "ความหนาแผ่น (mm)",
+        coreClass2: "Class 2 · ระดับสอง (B/L) ±",
+        coreClass3: "Class 3 · ระดับสาม (C/M) ±",
+        andAbove: "ขึ้นไป",
+        addCore: "+ เพิ่มช่วงความหนา",
+        saveSection: "รหัสผ่านและการบันทึก",
+        newPassword: "รหัสผ่านใหม่ (เว้นว่างถ้าไม่เปลี่ยน)",
+        token: "GitHub token (ใช้ตอนบันทึก)",
+        rememberToken: "จำ token ไว้ในเครื่องนี้",
+        tokenHelp: "การบันทึกจะเขียนค่าลงไฟล์ config.json ใน repo pcblab ต้องใช้ GitHub token แบบ Fine-grained ที่เลือก Repository access เฉพาะ pcblab และ Permissions › Contents = Read and write",
+        tokenLink: "สร้าง token",
+        downloadOffline: "ดาวน์โหลดไฟล์ออฟไลน์",
+        reset: "ใส่ค่ามาตรฐานโรงงาน",
+        save: "บันทึกให้ทุกเครื่อง",
         delete: "ลบ",
-        resetConfirm: "คืนค่าเกณฑ์ทั้งหมดเป็นค่าเริ่มต้นหรือไม่?",
-        resetSuccess: "คืนค่าเริ่มต้นแล้ว",
-        resetFailure: "คืนค่าเริ่มต้นไม่สำเร็จ: ",
-        saveSuccess: "บันทึกค่าตั้งค่าเรียบร้อย",
-        saveFailure: "บันทึกค่าไม่สำเร็จ",
+        resetDone: "ใส่ค่ามาตรฐานโรงงานในฟอร์มแล้ว กด \"บันทึกให้ทุกเครื่อง\" เพื่อใช้งานจริง",
+        saving: "กำลังบันทึก…",
+        saveSuccess: "บันทึกแล้ว ทุกเครื่องจะได้ค่าใหม่ภายใน 1–2 นาที (เครื่องที่เปิดหน้าเว็บค้างไว้ต้องรีเฟรช)",
         passwordWrong: "รหัสผ่านไม่ถูกต้อง",
-        passwordRequired: "กรุณากำหนดรหัสผ่าน",
-        numberRequired: "กรุณากรอกตัวเลขตั้งแต่ 0 ขึ้นไป",
-        foilInvalid: "ตรวจสอบขนาด oz และช่วง Min/Max (oz ต้องไม่ซ้ำ และ Min ≤ Max)",
-        coreInvalid: "ช่วง Core ต้องมีอย่างน้อย 1 แถว และค่าเริ่มต้นต้องเรียงจากน้อยไปมาก",
-        ppInvalid: "ตรวจสอบช่วง Min/Max และขอบเขต Spec ของ PP",
-        coreFallbackInvalid: "ขอบเขต Core สำรองต้องไม่น้อยกว่าค่าเริ่มต้นของแถวสุดท้าย"
+        tokenRequired: "กรุณาใส่ GitHub token เพื่อบันทึก",
+        tokenInvalid: "GitHub token ไม่ถูกต้อง หรือไม่มีสิทธิ์เขียน repo pcblab",
+        saveConflict: "มีคนบันทึกค่าก่อนหน้านี้ไม่นาน กรุณาปิดแล้วเปิดหน้าตั้งค่าใหม่",
+        saveFailure: "บันทึกไม่สำเร็จ",
+        numberRequired: "กรุณากรอกตัวเลขตั้งแต่ 0 ขึ้นไป:",
+        copperInvalid: "ตรวจสอบตารางทองแดง (oz ต้องไม่ซ้ำ และ Min ต้องไม่มากกว่า Max)",
+        coreInvalid: "ตาราง Core ต้องมีอย่างน้อย 1 แถว และความหนาเริ่มต้นต้องไม่ซ้ำกัน",
+        ppInvalid: "ตรวจสอบตาราง PP (oz ต้องมากกว่า 0 และขอบเขตความหนาช่วงแรกต้องน้อยกว่าช่วงที่สอง)",
+        downloadDone: "ดาวน์โหลดไฟล์ออฟไลน์แล้ว (ใช้ค่าที่บันทึกไว้ล่าสุด)",
+        downloadFailure: "ดาวน์โหลดไม่สำเร็จ:"
       },
       zh: {
         openAdmin: "设置",
@@ -702,50 +773,51 @@
         passwordPrompt: "密码",
         passwordPlaceholder: "输入密码",
         unlock: "进入设置",
-        passwordSection: "设置访问密码",
-        passwordLabel: "密码（可修改）",
-        foilSection: "Foil — 按 oz 设置标准",
+        readonlyNote: "此离线文件使用内置标准，只能查看。如标准有变更，请在网页的设置中重新下载离线文件。",
+        configShared: "当前标准：网页保存的设置（所有设备共用）",
+        configBuiltin: "当前标准：文件内置的工厂标准（网页尚未保存或无法加载）",
+        copperSection: "铜厚 (mil)",
         ozHeader: "规格 (oz)",
         minHeader: "最小值 (mil)",
         maxHeader: "最大值 (mil)",
-        addFoil: "添加 Foil 规格",
-        ppSection: "PP — 公差标准",
-        miMin: "MI 10%：最小值 (%)",
-        miMax: "MI 10%：最大值 (%)",
-        foilCutoff: "阻抗条件：Foil 低于 (oz)",
-        lowSpecMax: "第一段 Spec 上限 (mil)",
-        lowMinOffset: "第一段 Min 减少值 (mil)",
-        lowMaxOffset: "第一段 Max 增加值 (mil)",
-        midSpecMax: "第二段 Spec 上限 (mil)",
-        midMinOffset: "第二段 Min 减少值 (mil)",
-        midMaxOffset: "第二段 Max 增加值 (mil)",
-        impMin: "阻抗高 Spec：最小值 (%)",
-        impMax: "阻抗高 Spec：最大值 (%)",
-        defaultMin: "一般标准：最小值 (%)",
-        defaultMax: "一般标准：最大值 (%)",
-        coreSection: "Core — 公差表 (mm)",
-        coreStart: "Spec ≥ 此值时适用 (mm)",
-        coreGrade1: "二级 B/L (mm)",
-        coreGrade2: "三级 C/M (mm)",
-        addCore: "添加 Core 区间",
-        coreFallbackLimit: "Spec > 此值时使用备用值 (mm)",
-        coreFallbackGrade1: "B/L 备用值 (mm)",
-        coreFallbackGrade2: "C/M 备用值 (mm)",
-        reset: "恢复默认值",
-        save: "保存",
+        addCopper: "+ 添加铜厚规格",
+        ppSection: "PP 介电层厚度公差",
+        ppCondition: "内层铜厚 / 介厚 T",
+        ppImpedance: "阻抗板",
+        ppNonImpedance: "非阻抗板",
+        allT: "所有厚度",
+        miLabel: "PP 采用 MI 10%",
+        miNote: "选择“PP层采用 MI 10%”= 是 时代替上表",
+        coreSection: "芯板厚度公差 (mm)",
+        coreThickness: "板厚 (mm)",
+        coreClass2: "二级公差 Class 2 (B/L) ±",
+        coreClass3: "三级公差 Class 3 (C/M) ±",
+        andAbove: "以上",
+        addCore: "+ 添加厚度区间",
+        saveSection: "密码与保存",
+        newPassword: "新密码（不修改请留空）",
+        token: "GitHub token（保存时使用）",
+        rememberToken: "在此设备记住 token",
+        tokenHelp: "保存会写入 pcblab 仓库中的 config.json，需要 Fine-grained GitHub token：Repository access 仅选 pcblab，Permissions › Contents = Read and write",
+        tokenLink: "创建 token",
+        downloadOffline: "下载离线文件",
+        reset: "填入工厂标准",
+        save: "保存（所有设备）",
         delete: "删除",
-        resetConfirm: "确定将所有标准恢复为默认值吗？",
-        resetSuccess: "已恢复默认值",
-        resetFailure: "恢复默认值失败：",
-        saveSuccess: "设置已保存",
-        saveFailure: "保存失败",
+        resetDone: "已在表单中填入工厂标准，请点击“保存（所有设备）”生效",
+        saving: "正在保存…",
+        saveSuccess: "已保存，所有设备将在 1–2 分钟内获得新标准（已打开页面的设备需刷新）",
         passwordWrong: "密码错误",
-        passwordRequired: "请设置密码",
-        numberRequired: "请输入大于或等于 0 的数字",
-        foilInvalid: "请检查 Foil oz 和 Min/Max（oz 不可重复，且 Min ≤ Max）",
-        coreInvalid: "Core 至少需要一行，且起始值必须按从小到大排列",
-        ppInvalid: "请检查 PP 的 Min/Max 范围和 Spec 区间",
-        coreFallbackInvalid: "Core 备用边界必须不小于最后一行的起始值"
+        tokenRequired: "请输入 GitHub token 以保存",
+        tokenInvalid: "GitHub token 无效，或没有 pcblab 仓库的写入权限",
+        saveConflict: "刚有其他人保存了设置，请关闭后重新打开设置",
+        saveFailure: "保存失败",
+        numberRequired: "请输入大于或等于 0 的数字：",
+        copperInvalid: "请检查铜厚表（oz 不可重复，且最小值不可大于最大值）",
+        coreInvalid: "芯板表至少需要一行，且起始厚度不可重复",
+        ppInvalid: "请检查 PP 表（oz 必须大于 0，且第一段厚度上限需小于第二段）",
+        downloadDone: "已下载离线文件（使用最近保存的设置）",
+        downloadFailure: "下载失败："
       }
     };
 
@@ -762,276 +834,321 @@
         element.textContent = adminText(element.dataset.adminI18n);
       });
       adminPasswordInput.placeholder = adminText("passwordPlaceholder");
-      adminNewPassword.setAttribute("aria-label", adminText("passwordLabel"));
-      adminPasswordInput.setAttribute("aria-label", adminText("passwordPrompt"));
       adminEditor.querySelectorAll("[data-admin-label-key]").forEach((input) => {
         input.setAttribute("aria-label", adminText(input.dataset.adminLabelKey));
       });
-      adminEditor.querySelectorAll("[data-admin-delete]").forEach((button) => {
+      adminEditor.querySelectorAll(".row-delete").forEach((button) => {
         button.textContent = adminText("delete");
       });
+      updateCoreRanges();
+      updateAdminSource();
+      if (adminStatusState) setAdminStatus(adminStatusState.key, adminStatusState.level, adminStatusState.detail);
     }
 
-    function cloneData(data) {
-      return JSON.parse(JSON.stringify(data));
+    let adminStatusState = null;
+
+    function setAdminStatus(key, level = "", detail = "") {
+      adminStatusState = key ? { key, level, detail } : null;
+      adminStatus.className = `admin-status${level ? ` ${level}` : ""}`;
+      adminStatus.textContent = key ? adminText(key) + (detail ? ` ${detail}` : "") : "";
     }
 
-    function loadConfig() {
-      try {
-        const saved = localStorage.getItem("pcb-thickness-config");
-        if (!saved) return cloneData(defaultConfig);
-        const parsed = JSON.parse(saved);
-        const config = {
-          ...cloneData(defaultConfig),
-          ...parsed,
-          foilLimits: parsed.schemaVersion === 2
-            ? { ...(parsed.foilLimits || {}) }
-            : { ...cloneData(defaultConfig.foilLimits), ...(parsed.foilLimits || {}) },
-          pp: { ...cloneData(defaultConfig.pp), ...(parsed.pp || {}) },
-          coreTolerance: { ...cloneData(defaultConfig.coreTolerance), ...(parsed.coreTolerance || {}) }
-        };
-        if (config.password === "QWE123qw") config.password = defaultConfig.password;
-        // Settings saved before the factory standard sheet was applied: replace only values still equal to the old defaults.
-        const sameRange = (range, min, max) => Array.isArray(range) && range[0] === min && range[1] === max;
-        if (sameRange(config.foilLimits[1], 0.98, 1.185)) config.foilLimits[1] = [0.98, 1.485];
-        if (sameRange(config.foilLimits[4], 4.462, 5.59)) delete config.foilLimits[4];
-        if (Array.isArray(config.coreTolerance.rows)) {
-          config.coreTolerance.rows.forEach((row) => {
-            if (row.minMm === 2.566 && row.grade1 === 0.23 && row.grade2 === 0.13) row.minMm = 2.565;
-          });
-        }
-        if (!Array.isArray(config.coreTolerance.rows) && Array.isArray(parsed.coreTolerance?.grade1)) {
-          const legacy = parsed.coreTolerance;
-          const minMm = legacy.lowerBounds || defaultConfig.coreTolerance.rows.map((row) => row.minMm);
-          config.coreTolerance.rows = minMm.map((min, index) => ({
-            minMm: min,
-            grade1: legacy.grade1[index]?.[1] ?? defaultConfig.coreTolerance.rows[index]?.grade1,
-            grade2: legacy.grade2?.[index]?.[1] ?? defaultConfig.coreTolerance.rows[index]?.grade2
-          })).filter((row) => Number.isFinite(row.grade1) && Number.isFinite(row.grade2));
-          config.coreTolerance.fallbackAboveMm = legacy.grade1[legacy.grade1.length - 1]?.[0]
-            ?? defaultConfig.coreTolerance.fallbackAboveMm;
-          config.coreTolerance.defaults = legacy.defaults || defaultConfig.coreTolerance.defaults;
-        }
-        return config;
-      } catch (error) {
-        return cloneData(defaultConfig);
-      }
+    function updateAdminSource() {
+      adminSource.textContent = ONLINE_OCR ? adminText(configSource === "shared" ? "configShared" : "configBuiltin") : "";
     }
 
-    function saveCurrentConfig(configObject) {
-      localStorage.setItem("pcb-thickness-config", JSON.stringify(configObject));
-      appConfig = configObject;
-    }
-
-    function resetConfig() {
-      if (!window.confirm(adminText("resetConfirm"))) return;
-      try {
-        appConfig = cloneData(defaultConfig);
-        localStorage.setItem("pcb-thickness-config", JSON.stringify(appConfig));
-        refreshFoilSelectors();
-        renderAdminConfig();
-        adminStatus.textContent = adminText("resetSuccess");
-        updateResults();
-      } catch (error) {
-        adminStatus.textContent = adminText("resetFailure") + error.message;
-      }
+    async function sha256(text) {
+      const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+      return [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, "0")).join("");
     }
 
     function openAdminPanel() {
       adminModal.hidden = false;
+      setAdminStatus(null);
       adminPasswordInput.value = "";
+      adminNewPassword.value = "";
+      updateAdminSource();
+      if (!ONLINE_OCR) {
+        // Offline file: the spec is built in and can only be viewed.
+        adminLogin.hidden = true;
+        adminReadonlyNote.hidden = false;
+        adminSaveSection.hidden = true;
+        adminActions.hidden = true;
+        showAdminEditor(true);
+        return;
+      }
+      adminLogin.hidden = false;
       adminEditor.hidden = true;
-      adminStatus.textContent = "";
+      adminPasswordInput.focus();
     }
 
     function closeAdminPanel() {
       adminModal.hidden = true;
       adminEditor.hidden = true;
       adminPasswordInput.value = "";
-      adminStatus.textContent = "";
+      setAdminStatus(null);
     }
 
-    function authenticateAdmin() {
-      const entered = adminPasswordInput.value.trim();
-      if (entered === appConfig.password) {
-        adminEditor.hidden = false;
-        renderAdminConfig();
-        adminStatus.textContent = "";
+    async function authenticateAdmin() {
+      let entered;
+      try {
+        entered = await sha256(adminPasswordInput.value.trim());
+      } catch (error) {
+        setAdminStatus("passwordWrong");
         return;
       }
-      adminStatus.textContent = adminText("passwordWrong");
-      adminEditor.hidden = true;
+      if (entered !== appConfig.passwordHash) {
+        setAdminStatus("passwordWrong");
+        adminEditor.hidden = true;
+        return;
+      }
+      adminLogin.hidden = true;
+      adminToken.value = readStoredToken();
+      adminRememberToken.checked = Boolean(adminToken.value);
+      setAdminStatus(null);
+      showAdminEditor(false);
     }
 
-    function numberInput(value, labelKey, dataset) {
+    function showAdminEditor(readOnly) {
+      renderAdminConfig(appConfig);
+      adminEditor.hidden = false;
+      adminEditor.classList.toggle("admin-editor-readonly", readOnly);
+      adminEditor.querySelectorAll("input").forEach((input) => {
+        if (input.closest("#admin-save-section")) return;
+        input.disabled = readOnly;
+      });
+      adminEditor.querySelectorAll(".row-delete, .admin-add").forEach((button) => {
+        button.hidden = readOnly;
+      });
+    }
+
+    function readStoredToken() {
+      try {
+        return localStorage.getItem(TOKEN_KEY) || "";
+      } catch (error) {
+        return "";
+      }
+    }
+
+    function numberInput(value, labelKey, field) {
       const input = document.createElement("input");
       input.type = "number";
       input.step = "any";
-      input.value = String(value);
+      input.value = value === "" || value === undefined ? "" : String(value);
+      input.dataset.field = field;
       input.dataset.adminLabelKey = labelKey;
       input.setAttribute("aria-label", adminText(labelKey));
-      Object.entries(dataset).forEach(([key, item]) => input.dataset[key] = String(item));
       return input;
     }
 
-    function addAdminRow(tbody, values, fields, rowType) {
-      const row = document.createElement("tr");
-      fields.forEach((field) => {
-        const cell = document.createElement("td");
-        cell.append(numberInput(values[field.key], field.labelKey, { configField: field.key }));
-        row.append(cell);
-      });
-      const actionCell = document.createElement("td");
-      const removeButton = document.createElement("button");
-      removeButton.type = "button";
-      removeButton.textContent = adminText("delete");
-      removeButton.dataset.removeConfigRow = rowType;
-      removeButton.dataset.adminDelete = "";
-      actionCell.append(removeButton);
-      row.append(actionCell);
-      tbody.append(row);
+    function deleteButton() {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "row-delete";
+      button.textContent = adminText("delete");
+      return button;
     }
 
-    function renderAdminConfig() {
-      adminNewPassword.value = appConfig.password;
-      foilConfigRows.replaceChildren();
-      Object.entries(appConfig.foilLimits).sort(([first], [second]) => Number(first) - Number(second)).forEach(([oz, limits]) => {
-        addAdminRow(foilConfigRows, { oz, min: limits[0], max: limits[1] }, [
-          { key: "oz", labelKey: "ozHeader" },
-          { key: "min", labelKey: "minHeader" },
-          { key: "max", labelKey: "maxHeader" }
-        ], "foil");
+    function addCopperRow(row = { oz: "", min: "", max: "" }) {
+      const tr = document.createElement("tr");
+      [["oz", "ozHeader"], ["min", "minHeader"], ["max", "maxHeader"]].forEach(([field, label]) => {
+        const td = document.createElement("td");
+        td.append(numberInput(row[field], label, field));
+        tr.append(td);
       });
-      coreConfigRows.replaceChildren();
-      appConfig.coreTolerance.rows.forEach((row) => {
-        addAdminRow(coreConfigRows, row, [
-          { key: "minMm", labelKey: "coreStart" },
-          { key: "grade1", labelKey: "coreGrade1" },
-          { key: "grade2", labelKey: "coreGrade2" }
-        ], "core");
-      });
+      const action = document.createElement("td");
+      action.append(deleteButton());
+      tr.append(action);
+      copperConfigRows.append(tr);
+    }
 
-      const pp = appConfig.pp;
-      const percentValue = (value) => Math.round(value * 10000) / 100;
-      const ppInputs = {
-        "pp-mi-min": percentValue(pp.mi10.minMultiplier),
-        "pp-mi-max": percentValue(pp.mi10.maxMultiplier),
-        "pp-foil-cutoff": pp.foilCutoffOz,
-        "pp-low-spec-max": pp.lowSpecMax,
-        "pp-low-min-offset": pp.impedance.lowSpec.minOffset,
-        "pp-low-max-offset": pp.impedance.lowSpec.maxOffset,
-        "pp-mid-spec-max": pp.midSpecMax,
-        "pp-mid-min-offset": pp.impedance.midSpec.minOffset,
-        "pp-mid-max-offset": pp.impedance.midSpec.maxOffset,
-        "pp-imp-min": percentValue(pp.impedance.fallback.minMultiplier),
-        "pp-imp-max": percentValue(pp.impedance.fallback.maxMultiplier),
-        "pp-default-min": percentValue(pp.default.minMultiplier),
-        "pp-default-max": percentValue(pp.default.maxMultiplier),
-        "core-fallback-limit": appConfig.coreTolerance.fallbackAboveMm,
-        "core-fallback-grade1": appConfig.coreTolerance.defaults.grade1,
-        "core-fallback-grade2": appConfig.coreTolerance.defaults.grade2
-      };
-      Object.entries(ppInputs).forEach(([id, value]) => {
-        document.getElementById(id).value = String(value);
+    function addCoreRow(row = { fromMm: "", class2: "", class3: "" }) {
+      const tr = document.createElement("tr");
+      const range = document.createElement("td");
+      const wrap = document.createElement("span");
+      wrap.className = "core-range";
+      const to = document.createElement("span");
+      to.className = "core-to";
+      wrap.append(numberInput(row.fromMm, "coreThickness", "fromMm"), to);
+      range.append(wrap);
+      tr.append(range);
+      [["class2", "coreClass2"], ["class3", "coreClass3"]].forEach(([field, label]) => {
+        const td = document.createElement("td");
+        td.append(numberInput(row[field], label, field));
+        tr.append(td);
       });
+      const action = document.createElement("td");
+      action.append(deleteButton());
+      tr.append(action);
+      coreConfigRows.append(tr);
+      updateCoreRanges();
+    }
+
+    // "from – to" for each core row: a row ends just before the next row starts; the last row has no end.
+    function updateCoreRanges() {
+      const rows = [...coreConfigRows.rows];
+      const starts = rows.map((row) => Number(row.querySelector('[data-field="fromMm"]').value));
+      rows.forEach((row, index) => {
+        const start = starts[index];
+        const next = starts.filter((value) => Number.isFinite(value) && value > start).sort((a, b) => a - b)[0];
+        const label = row.querySelector(".core-to");
+        if (!Number.isFinite(start) || row.querySelector('[data-field="fromMm"]').value === "") label.textContent = "";
+        else label.textContent = next === undefined ? adminText("andAbove") : `– ${(next - 0.001).toFixed(3)}`;
+      });
+    }
+
+    function updatePpTexts() {
+      adminEditor.querySelectorAll("[data-pp-text]").forEach((element) => {
+        const input = adminEditor.querySelector(`[data-pp="${element.dataset.ppText}"]`);
+        element.textContent = input ? input.value : "";
+      });
+    }
+
+    function renderAdminConfig(config) {
+      copperConfigRows.replaceChildren();
+      config.copper.forEach((row) => addCopperRow(row));
+      coreConfigRows.replaceChildren();
+      config.core.forEach((row) => addCoreRow(row));
+      adminEditor.querySelectorAll("[data-pp]").forEach((input) => {
+        input.value = String(config.pp[input.dataset.pp]);
+        input.dataset.adminLabelKey = "ppSection";
+      });
+      updatePpTexts();
+      updateCoreRanges();
     }
 
     function readAdminNumber(input) {
       const value = Number(input.value);
       if (input.value.trim() === "" || !Number.isFinite(value) || value < 0) {
-        throw new Error(`${adminText("numberRequired")}: ${input.getAttribute("aria-label")}`);
+        input.focus();
+        throw new Error(`${adminText("numberRequired")} ${input.getAttribute("aria-label") || ""}`);
       }
       return value;
     }
 
     function collectAdminConfig() {
-      const foilLimits = {};
-      [...foilConfigRows.rows].forEach((row) => {
-        const inputs = [...row.querySelectorAll("input")];
-        const oz = readAdminNumber(inputs[0]);
-        const min = readAdminNumber(inputs[1]);
-        const max = readAdminNumber(inputs[2]);
-        if (oz <= 0 || min > max || Object.prototype.hasOwnProperty.call(foilLimits, oz)) {
-          throw new Error(adminText("foilInvalid"));
-        }
-        foilLimits[oz] = [min, max];
-      });
-      const rows = [...coreConfigRows.rows].map((row) => {
-        const inputs = [...row.querySelectorAll("input")];
-        return {
-          minMm: readAdminNumber(inputs[0]),
-          grade1: readAdminNumber(inputs[1]),
-          grade2: readAdminNumber(inputs[2])
-        };
-      });
-      if (!rows.length || rows.some((row, index) => index > 0 && row.minMm <= rows[index - 1].minMm)) {
-        throw new Error(adminText("coreInvalid"));
+      const copper = [...copperConfigRows.rows].map((row) => ({
+        oz: readAdminNumber(row.querySelector('[data-field="oz"]')),
+        min: readAdminNumber(row.querySelector('[data-field="min"]')),
+        max: readAdminNumber(row.querySelector('[data-field="max"]'))
+      }));
+      const ozValues = copper.map((row) => row.oz);
+      if (!copper.length || copper.some((row) => row.oz <= 0 || row.min > row.max) || new Set(ozValues).size !== ozValues.length) {
+        throw new Error(adminText("copperInvalid"));
       }
-      const val = (id) => readAdminNumber(document.getElementById(id));
-      const percent = (id) => val(id) / 100;
-      const password = adminNewPassword.value;
-      if (!password) throw new Error(adminText("passwordRequired"));
-      return {
-        schemaVersion: 2,
-        password,
-        foilLimits,
-        pp: {
-          mi10: { minMultiplier: percent("pp-mi-min"), maxMultiplier: percent("pp-mi-max") },
-          impedance: {
-            lowSpec: { minOffset: val("pp-low-min-offset"), maxOffset: val("pp-low-max-offset") },
-            midSpec: { minOffset: val("pp-mid-min-offset"), maxOffset: val("pp-mid-max-offset") },
-            fallback: { minMultiplier: percent("pp-imp-min"), maxMultiplier: percent("pp-imp-max") }
-          },
-          default: { minMultiplier: percent("pp-default-min"), maxMultiplier: percent("pp-default-max") },
-          foilCutoffOz: val("pp-foil-cutoff"),
-          lowSpecMax: val("pp-low-spec-max"),
-          midSpecMax: val("pp-mid-spec-max")
-        },
-        coreTolerance: {
-          rows,
-          fallbackAboveMm: val("core-fallback-limit"),
-          defaults: {
-            grade1: val("core-fallback-grade1"),
-            grade2: val("core-fallback-grade2")
-          }
-        }
+      const pp = {};
+      adminEditor.querySelectorAll("[data-pp]").forEach((input) => {
+        pp[input.dataset.pp] = readAdminNumber(input);
+      });
+      if (pp.foilCutoffOz <= 0 || pp.lowSpecMax >= pp.midSpecMax) throw new Error(adminText("ppInvalid"));
+      const core = [...coreConfigRows.rows].map((row) => ({
+        fromMm: readAdminNumber(row.querySelector('[data-field="fromMm"]')),
+        class2: readAdminNumber(row.querySelector('[data-field="class2"]')),
+        class3: readAdminNumber(row.querySelector('[data-field="class3"]'))
+      }));
+      const starts = core.map((row) => row.fromMm);
+      if (!core.length || new Set(starts).size !== starts.length) throw new Error(adminText("coreInvalid"));
+      copper.sort((a, b) => a.oz - b.oz);
+      core.sort((a, b) => a.fromMm - b.fromMm);
+      return { schemaVersion: 3, passwordHash: appConfig.passwordHash, copper, pp, core };
+    }
+
+    function toBase64(text) {
+      const bytes = new TextEncoder().encode(text);
+      let binary = "";
+      bytes.forEach((byte) => {
+        binary += String.fromCharCode(byte);
+      });
+      return btoa(binary);
+    }
+
+    // Write microsection/config.json in the GitHub repo; GitHub Pages then serves it to everyone.
+    async function saveToGitHub(config, token) {
+      const url = `https://api.github.com/repos/${CONFIG_REPO}/contents/${CONFIG_PATH}`;
+      const headers = { Authorization: `Bearer ${token}`, Accept: "application/vnd.github+json" };
+      const current = await fetch(`${url}?ref=main&t=${Date.now()}`, { headers, cache: "no-store" });
+      if (current.status === 401 || current.status === 403) throw new Error(adminText("tokenInvalid"));
+      if (!current.ok && current.status !== 404) throw new Error(`${adminText("saveFailure")} HTTP ${current.status}`);
+      const sha = current.ok ? (await current.json()).sha : undefined;
+      const body = {
+        message: "Update microsection spec settings",
+        content: toBase64(`${JSON.stringify(config, null, 2)}\n`),
+        branch: "main",
+        ...(sha ? { sha } : {})
       };
+      const response = await fetch(url, { method: "PUT", headers, body: JSON.stringify(body) });
+      if (response.status === 401 || response.status === 403 || response.status === 404) throw new Error(adminText("tokenInvalid"));
+      if (response.status === 409 || response.status === 422) throw new Error(adminText("saveConflict"));
+      if (!response.ok) throw new Error(`${adminText("saveFailure")} HTTP ${response.status}`);
     }
 
-    function saveAdminConfig() {
+    async function saveAdminConfig() {
+      let config;
       try {
-        const config = collectAdminConfig();
-        if (config.pp.mi10.minMultiplier > config.pp.mi10.maxMultiplier
-          || config.pp.impedance.fallback.minMultiplier > config.pp.impedance.fallback.maxMultiplier
-          || config.pp.default.minMultiplier > config.pp.default.maxMultiplier
-          || config.pp.lowSpecMax >= config.pp.midSpecMax) {
-          throw new Error(adminText("ppInvalid"));
-        }
-        if (config.coreTolerance.fallbackAboveMm < config.coreTolerance.rows[config.coreTolerance.rows.length - 1].minMm) {
-          throw new Error(adminText("coreFallbackInvalid"));
-        }
-        saveCurrentConfig(config);
-        refreshFoilSelectors();
-        adminStatus.textContent = adminText("saveSuccess");
-        updateResults();
+        config = collectAdminConfig();
+        if (adminNewPassword.value) config.passwordHash = await sha256(adminNewPassword.value.trim());
       } catch (error) {
+        setAdminStatus(null);
+        adminStatus.textContent = error.message;
+        return;
+      }
+      const token = adminToken.value.trim();
+      if (!token) {
+        setAdminStatus("tokenRequired");
+        adminToken.focus();
+        return;
+      }
+      saveConfigButton.disabled = true;
+      setAdminStatus("saving", "busy");
+      try {
+        await saveToGitHub(config, token);
+        try {
+          if (adminRememberToken.checked) localStorage.setItem(TOKEN_KEY, token);
+          else localStorage.removeItem(TOKEN_KEY);
+        } catch (error) {
+          // Browser storage unavailable: the token just isn't remembered.
+        }
+        appConfig = prepareConfig(config);
+        configSource = "shared";
+        adminNewPassword.value = "";
+        refreshFoilSelectors();
+        updateResults();
+        renderAdminConfig(appConfig);
+        updateAdminSource();
+        setAdminStatus("saveSuccess", "ok");
+      } catch (error) {
+        setAdminStatus(null);
         adminStatus.textContent = error.message || adminText("saveFailure");
+      } finally {
+        saveConfigButton.disabled = false;
       }
     }
 
-    function addAdminConfigRow(type) {
-      if (type === "foil") {
-        addAdminRow(foilConfigRows, { oz: "", min: "", max: "" }, [
-          { key: "oz", labelKey: "ozHeader" },
-          { key: "min", labelKey: "minHeader" },
-          { key: "max", labelKey: "maxHeader" }
-        ], "foil");
-      } else {
-        addAdminRow(coreConfigRows, { minMm: "", grade1: "", grade2: "" }, [
-          { key: "minMm", labelKey: "coreStart" },
-          { key: "grade1", labelKey: "coreGrade1" },
-          { key: "grade2", labelKey: "coreGrade2" }
-        ], "core");
+    function resetConfig() {
+      renderAdminConfig(prepareConfig(defaultConfig));
+      setAdminStatus("resetDone", "busy");
+    }
+
+    // Offline single file with the settings now in use built in.
+    async function downloadOffline() {
+      try {
+        const response = await fetch(location.href.split("#")[0], { cache: "no-store" });
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        const onlineFlag = "const ONLINE_OCR" + " = true;";
+        let html = await response.text();
+        if (!html.includes(onlineFlag)) throw new Error("source");
+        html = html.replace(onlineFlag, "const ONLINE_OCR" + " = false;");
+        html = html.replace(/\/\*CONFIG\*\/[\s\S]*?\/\*END_CONFIG\*\//, () => `/*CONFIG*/${JSON.stringify(appConfig, null, 2)}/*END_CONFIG*/`);
+        const link = document.createElement("a");
+        link.href = URL.createObjectURL(new Blob([html], { type: "text/html" }));
+        link.download = "PCB-Microsection-offline.html";
+        document.body.append(link);
+        link.click();
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(link.href), 10000);
+        setAdminStatus("downloadDone", "ok");
+      } catch (error) {
+        setAdminStatus("downloadFailure", "", error.message);
       }
     }
 
@@ -1138,44 +1255,31 @@
       return limits[nominal] ? limits[nominal].slice() : null;
     }
 
+    // Core: tolerance (mm) by board thickness; grade 1 = Class 2 (B/L), grade 2 = Class 3 (C/M).
     function coreTolerance(spec, grade) {
       const specMm = spec * 25.4 / 1000;
-      const coreConfig = appConfig.coreTolerance;
-      const boundaryEpsilon = 1e-10;
-      let tolerance = grade === 1 ? coreConfig.defaults.grade1 : coreConfig.defaults.grade2;
-      if (specMm <= coreConfig.fallbackAboveMm + boundaryEpsilon) {
-        const band = [...coreConfig.rows].reverse().find((row) => specMm + boundaryEpsilon >= row.minMm) || coreConfig.rows[0];
-        tolerance = grade === 1 ? band.grade1 : band.grade2;
-      }
-
+      const rows = appConfig.core;
+      const epsilon = 1e-10;
+      const band = [...rows].reverse().find((row) => specMm + epsilon >= row.fromMm) || rows[0];
+      const tolerance = grade === 1 ? band.class2 : band.class3;
       return {
-          min: ((specMm - tolerance) * 1000) / 25.4,
-          max: ((specMm + tolerance) * 1000) / 25.4
+        min: ((specMm - tolerance) * 1000) / 25.4,
+        max: ((specMm + tolerance) * 1000) / 25.4
       };
     }
 
+    // PP: MI 10% first; otherwise the impedance table (inner copper below the cut-off) or the general ±%.
     function ppLimits(spec, adjacentFoilOz) {
-      const ppConfig = appConfig.pp || defaultConfig.pp;
-      if (mi10.value === "Yes") {
-        return {
-          min: spec * (ppConfig.mi10?.minMultiplier ?? 0.9),
-          max: spec * (ppConfig.mi10?.maxMultiplier ?? 1.1)
-        };
+      const pp = appConfig.pp;
+      const percent = (value) => ({ min: spec * (1 - value / 100), max: spec * (1 + value / 100) });
+      if (mi10.value === "Yes") return percent(pp.miPct);
+      if (impedance.value === "Yes") {
+        if (!(adjacentFoilOz < pp.foilCutoffOz)) return Number.isFinite(adjacentFoilOz) ? percent(pp.thickFoilPct) : percent(pp.nonImpedancePct);
+        if (spec <= pp.lowSpecMax) return { min: spec - pp.lowTolMil, max: spec + pp.lowTolMil };
+        if (spec <= pp.midSpecMax) return { min: spec - pp.midTolMil, max: spec + pp.midTolMil };
+        return percent(pp.highTolPct);
       }
-
-      if (impedance.value === "Yes" && adjacentFoilOz < ppConfig.foilCutoffOz) {
-        if (spec <= ppConfig.lowSpecMax) return { min: spec - ppConfig.impedance.lowSpec.minOffset, max: spec + ppConfig.impedance.lowSpec.maxOffset };
-        if (spec <= ppConfig.midSpecMax) return { min: spec - ppConfig.impedance.midSpec.minOffset, max: spec + ppConfig.impedance.midSpec.maxOffset };
-        return {
-          min: spec * ppConfig.impedance.fallback.minMultiplier,
-          max: spec * ppConfig.impedance.fallback.maxMultiplier
-        };
-      }
-
-      return {
-        min: spec * ppConfig.default.minMultiplier,
-        max: spec * ppConfig.default.maxMultiplier
-      };
+      return percent(pp.nonImpedancePct);
     }
 
     function formatNumber(value) {
@@ -2307,7 +2411,7 @@
       sharedFoilField.hidden = true;
       foilSummary.hidden = true;
       renderLayers();
-      setImportStatus("importLoadingOcr", { n: copperCount });
+      setImportStatus(ONLINE_OCR ? "importLoadingOcr" : "importReadingNumbers", { n: copperCount });
 
       let readings;
       try {
@@ -2390,13 +2494,18 @@
     unlockAdminButton.addEventListener("click", authenticateAdmin);
     saveConfigButton.addEventListener("click", saveAdminConfig);
     resetConfigButton.addEventListener("click", resetConfig);
-    document.getElementById("add-foil-row").addEventListener("click", () => addAdminConfigRow("foil"));
-    document.getElementById("add-core-row").addEventListener("click", () => addAdminConfigRow("core"));
-    [foilConfigRows, coreConfigRows].forEach((tbody) => {
-      tbody.addEventListener("click", (event) => {
-        const button = event.target.closest("[data-remove-config-row]");
-        if (button) button.closest("tr").remove();
-      });
+    document.getElementById("download-offline").addEventListener("click", downloadOffline);
+    document.getElementById("add-copper-row").addEventListener("click", () => addCopperRow());
+    document.getElementById("add-core-row").addEventListener("click", () => addCoreRow());
+    adminEditor.addEventListener("click", (event) => {
+      const button = event.target.closest(".row-delete");
+      if (!button) return;
+      button.closest("tr").remove();
+      updateCoreRanges();
+    });
+    adminEditor.addEventListener("input", (event) => {
+      if (event.target.matches("[data-pp]")) updatePpTexts();
+      if (event.target.matches('[data-field="fromMm"]')) updateCoreRanges();
     });
     adminPasswordInput.addEventListener("keydown", (event) => {
       if (event.key === "Enter") authenticateAdmin();
@@ -2494,6 +2603,8 @@
     refreshFoilSelectors();
     renderLayers();
     applyLanguage();
+    document.getElementById("home-link").hidden = !ONLINE_OCR;
+    loadSharedConfig();
   </script>
 </body>
 </html>

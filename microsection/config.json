@@ -1,0 +1,94 @@
+{
+  "schemaVersion": 3,
+  "passwordHash": "508e6c2544515af70367ef5222a25b507171740791f4609d78635adcc22dcae8",
+  "copper": [
+    {
+      "oz": 0.5,
+      "min": 0.449,
+      "max": 0.741
+    },
+    {
+      "oz": 1,
+      "min": 0.98,
+      "max": 1.485
+    },
+    {
+      "oz": 1.5,
+      "min": 1.62,
+      "max": 1.98
+    },
+    {
+      "oz": 2,
+      "min": 2.193,
+      "max": 2.971
+    },
+    {
+      "oz": 3,
+      "min": 3.412,
+      "max": 3.938
+    }
+  ],
+  "pp": {
+    "foilCutoffOz": 2,
+    "lowSpecMax": 5,
+    "midSpecMax": 6,
+    "lowTolMil": 0.5,
+    "midTolMil": 0.6,
+    "highTolPct": 10,
+    "thickFoilPct": 20,
+    "nonImpedancePct": 20,
+    "miPct": 10
+  },
+  "core": [
+    {
+      "fromMm": 0.025,
+      "class2": 0.018,
+      "class3": 0.013
+    },
+    {
+      "fromMm": 0.12,
+      "class2": 0.025,
+      "class3": 0.018
+    },
+    {
+      "fromMm": 0.165,
+      "class2": 0.038,
+      "class3": 0.025
+    },
+    {
+      "fromMm": 0.3,
+      "class2": 0.05,
+      "class3": 0.038
+    },
+    {
+      "fromMm": 0.5,
+      "class2": 0.064,
+      "class3": 0.05
+    },
+    {
+      "fromMm": 0.786,
+      "class2": 0.1,
+      "class3": 0.075
+    },
+    {
+      "fromMm": 1.04,
+      "class2": 0.13,
+      "class3": 0.075
+    },
+    {
+      "fromMm": 1.675,
+      "class2": 0.18,
+      "class3": 0.1
+    },
+    {
+      "fromMm": 2.565,
+      "class2": 0.23,
+      "class3": 0.13
+    },
+    {
+      "fromMm": 3.58,
+      "class2": 0.3,
+      "class3": 0.15
+    }
+  ]
+}

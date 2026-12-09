@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PCB Lab</title>
+  <style>
+    :root {
+      color-scheme: light;
+      font-family: "Segoe UI", Tahoma, sans-serif;
+      color: #172b4d;
+      background: #f4f8fc;
+      --blue: #1769aa;
+      --blue-dark: #124b7a;
+      --navy: #1e3a6e;
+      --blue-border: #b8cfe3;
+      --blue-soft: #eaf3fa;
+      font-synthesis: none;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100vh; display: flex; flex-direction: column; }
+    header {
+      background: var(--navy);
+      color: #fff;
+      padding: 22px 16px 26px;
+    }
+    .wrap { width: min(980px, 100%); margin: 0 auto; }
+    .top { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand-mark {
+      width: 42px; height: 42px; border-radius: 8px;
+      display: grid; place-items: center;
+      background: #fff;
+    }
+    h1 { margin: 0; font-size: 1.6rem; letter-spacing: .02em; }
+    .tagline { margin: 2px 0 0; color: #c9dbef; font-size: .9rem; }
+    .lang {
+      min-height: 32px; padding: 5px 12px;
+      border: 1px solid rgba(255,255,255,.5); border-radius: 4px;
+      background: transparent; color: #fff; font: inherit; font-size: .85rem; cursor: pointer;
+      white-space: nowrap; flex: 0 0 auto;
+    }
+    .lang:hover { background: rgba(255,255,255,.12); }
+    main { flex: 1; padding: 22px 16px 32px; }
+    h2 { margin: 0 0 12px; color: var(--blue-dark); font-size: 1.05rem; }
+    .tools { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; }
+    .tool {
+      display: flex; flex-direction: column; gap: 10px;
+      padding: 16px; min-height: 170px;
+      background: #fff; border: 1px solid var(--blue-border); border-top: 3px solid var(--blue);
+      border-radius: 6px; color: inherit; text-decoration: none;
+      transition: box-shadow .15s, transform .15s;
+    }
+    a.tool:hover, a.tool:focus-visible { box-shadow: 0 8px 20px rgba(18, 75, 122, .14); transform: translateY(-2px); outline: none; }
+    .tool-head { display: flex; align-items: center; gap: 10px; }
+    .tool-icon { width: 40px; height: 40px; flex: 0 0 auto; }
+    .tool h3 { margin: 0; font-size: 1.05rem; color: var(--blue-dark); }
+    .tool-sub { margin: 1px 0 0; color: #687386; font-size: .8rem; }
+    .tool p { margin: 0; font-size: .86rem; line-height: 1.5; color: #34516a; }
+    .tool-go { margin-top: auto; color: var(--blue); font-weight: 650; font-size: .86rem; }
+    .tool.soon {
+      border-style: dashed; border-top-width: 1px; border-color: var(--blue-border);
+      background: transparent; align-items: center; justify-content: center; text-align: center; color: #687386;
+    }
+    .tool.soon p { color: #687386; }
+    footer { padding: 14px 16px; color: #687386; font-size: .78rem; text-align: center; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap top">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg width="28" height="28" viewBox="0 0 28 28">
+            <rect x="3" y="5" width="22" height="3" rx="1" fill="#b87333"/>
+            <rect x="3" y="9" width="22" height="3" rx="1" fill="#7cc48a"/>
+            <rect x="3" y="13" width="22" height="3" rx="1" fill="#e8cf5a"/>
+            <rect x="3" y="17" width="22" height="3" rx="1" fill="#7cc48a"/>
+            <rect x="3" y="21" width="22" height="3" rx="1" fill="#b87333"/>
+          </svg>
+        </div>
+        <div>
+          <h1>PCB Lab</h1>
+          <p class="tagline" data-i18n="tagline">รวมเครื่องมือสำหรับงานตรวจสอบ PCB</p>
+        </div>
+      </div>
+      <button id="lang" class="lang" type="button">中文</button>
+    </div>
+  </header>
+
+  <main>
+    <div class="wrap">
+      <h2 data-i18n="toolsTitle">เครื่องมือ</h2>
+      <div id="tools" class="tools"></div>
+    </div>
+  </main>
+
+  <footer data-i18n="footer">PCB Lab</footer>
+
+  <script>
+    "use strict";
+
+    // Add a new tool here: folder name in this repo, names and short description in Thai and Chinese.
+    const TOOLS = [
+      {
+        href: "microsection/",
+        icon: "stack",
+        name: { th: "Micro Section", zh: "Micro Section" },
+        sub: { th: "ตรวจสอบความหนาชั้น PCB", zh: "PCB各层厚度检查" },
+        description: {
+          th: "ตรวจความหนาทองแดง / PP / Core เทียบสเปก วางภาพ stackup เพื่อสร้างชั้นและกรอกค่าอัตโนมัติ",
+          zh: "检查铜厚 / PP / 芯板厚度是否符合标准，粘贴叠层图片即可自动生成层并填写数值"
+        }
+      }
+    ];
+
+    const TEXT = {
+      th: {
+        tagline: "รวมเครื่องมือสำหรับงานตรวจสอบ PCB",
+        toolsTitle: "เครื่องมือ",
+        open: "เปิดใช้งาน →",
+        soon: "เครื่องมือใหม่จะเพิ่มที่นี่",
+        footer: "PCB Lab",
+        button: "中文"
+      },
+      zh: {
+        tagline: "PCB 检验工具汇总",
+        toolsTitle: "工具",
+        open: "打开 →",
+        soon: "新工具将陆续加入",
+        footer: "PCB Lab",
+        button: "ไทย"
+      }
+    };
+
+    const ICONS = {
+      stack: `<svg class="tool-icon" viewBox="0 0 40 40" aria-hidden="true">
+        <rect width="40" height="40" rx="8" fill="#eaf3fa"/>
+        <rect x="8" y="9" width="24" height="3" rx="1" fill="#b87333"/>
+        <rect x="8" y="13.5" width="24" height="3" rx="1" fill="#7cc48a"/>
+        <rect x="8" y="18" width="24" height="4" rx="1" fill="#e8cf5a"/>
+        <rect x="8" y="23.5" width="24" height="3" rx="1" fill="#7cc48a"/>
+        <rect x="8" y="28" width="24" height="3" rx="1" fill="#b87333"/>
+      </svg>`
+    };
+
+    let language = "th";
+    try {
+      if (localStorage.getItem("pcblab-language") === "zh") language = "zh";
+    } catch (error) {
+      // Browser storage unavailable: start in Thai.
+    }
+
+    function render() {
+      const text = TEXT[language];
+      document.documentElement.lang = language === "zh" ? "zh-CN" : "th";
+      document.querySelectorAll("[data-i18n]").forEach((element) => {
+        element.textContent = text[element.dataset.i18n];
+      });
+      document.getElementById("lang").textContent = text.button;
+      const grid = document.getElementById("tools");
+      grid.replaceChildren();
+      TOOLS.forEach((tool) => {
+        const card = document.createElement("a");
+        card.className = "tool";
+        card.href = tool.href;
+        card.innerHTML = `<div class="tool-head">${ICONS[tool.icon] || ICONS.stack}<div><h3></h3><p class="tool-sub"></p></div></div><p class="tool-desc"></p><span class="tool-go"></span>`;
+        card.querySelector("h3").textContent = tool.name[language];
+        card.querySelector(".tool-sub").textContent = tool.sub[language];
+        card.querySelector(".tool-desc").textContent = tool.description[language];
+        card.querySelector(".tool-go").textContent = text.open;
+        grid.append(card);
+      });
+      const soon = document.createElement("div");
+      soon.className = "tool soon";
+      soon.innerHTML = "<p></p>";
+      soon.querySelector("p").textContent = text.soon;
+      grid.append(soon);
+    }
+
+    document.getElementById("lang").addEventListener("click", () => {
+      language = language === "th" ? "zh" : "th";
+      try {
+        localStorage.setItem("pcblab-language", language);
+      } catch (error) {
+        // Not remembered; the switch still works for this visit.
+      }
+      render();
+    });
+
+    render();
+  </script>
+</body>
+</html>
