@@ -1,0 +1,1228 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Loss Report Converter · PCB Lab</title>
+  <style>
+    :root {
+      color-scheme: light;
+      font-family: "Segoe UI", Tahoma, sans-serif;
+      color: #172b4d;
+      background: #fff;
+      --blue: #1769aa;
+      --blue-dark: #124b7a;
+      --navy: #1e3a6e;
+      --blue-border: #b8cfe3;
+      --blue-soft: #eaf3fa;
+      --muted: #687386;
+      font-synthesis: none;
+    }
+
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+
+    body { margin: 0; padding: 10px 12px 18px; }
+    main { width: min(1040px, 100%); margin: 0 auto; }
+
+    h1 { margin: 0; color: var(--blue-dark); font-size: clamp(1.3rem, 2.5vw, 1.65rem); }
+    .page-sub { margin: 2px 0 0; color: var(--muted); font-size: .82rem; }
+    h2 { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; color: var(--blue-dark); font-size: 1rem; }
+    .step {
+      display: inline-grid; place-items: center;
+      width: 22px; height: 22px; border-radius: 50%;
+      background: var(--blue); color: #fff; font-size: .78rem; font-weight: 700;
+      flex: 0 0 auto;
+    }
+
+    .page-header { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .header-actions { display: flex; align-items: center; gap: 6px; }
+
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      min-height: 32px;
+      padding: 5px 10px;
+      border: 1px solid var(--blue-border);
+      border-radius: 3px;
+      background: #fff;
+      color: var(--blue-dark);
+      font: inherit;
+      font-size: .82rem;
+      text-decoration: none;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .btn:hover { background: var(--blue-soft); }
+    .btn.primary { background: var(--blue); border-color: var(--blue); color: #fff; }
+    .btn.primary:hover { background: var(--blue-dark); }
+    .btn.big { min-height: 38px; padding: 7px 16px; font-size: .9rem; font-weight: 650; }
+    .btn:disabled { opacity: .55; cursor: not-allowed; }
+    .btn svg { width: 16px; height: 16px; flex: 0 0 auto; }
+
+    .panel {
+      margin: 8px 0;
+      padding: 10px 12px;
+      border: 1px solid var(--blue-border);
+      border-top: 2px solid var(--blue);
+      border-radius: 3px;
+      background: #fff;
+    }
+
+    /* Step 1: file */
+    .drop-zone {
+      display: flex; align-items: center; gap: 12px;
+      padding: 16px;
+      border: 1.5px dashed var(--blue-border);
+      border-radius: 4px;
+      background: var(--blue-soft);
+      color: var(--blue-dark);
+      cursor: pointer;
+      transition: background .15s, border-color .15s;
+    }
+    .drop-zone:hover, .drop-zone:focus-within { border-color: var(--blue); }
+    body.dragging .drop-zone { border-color: var(--blue); background: #d6e8f6; }
+    .drop-zone input { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+    .drop-icon { width: 38px; height: 38px; flex: 0 0 auto; }
+    .drop-main { font-weight: 650; font-size: .9rem; }
+    .drop-sub { margin-top: 2px; color: #34516a; font-size: .78rem; }
+
+    .file-info {
+      display: flex; align-items: center; flex-wrap: wrap; gap: 8px 14px;
+      margin-top: 8px; font-size: .82rem;
+    }
+    .file-name { font-weight: 700; color: var(--blue-dark); word-break: break-all; }
+    .meta { color: #34516a; }
+    .meta b { color: #172b4d; font-weight: 650; }
+    .inline-field { display: inline-flex; align-items: center; gap: 6px; }
+
+    label { font-size: .82rem; font-weight: 650; }
+    select {
+      min-height: 32px;
+      padding: 4px 8px;
+      border: 1px solid var(--blue-border);
+      border-radius: 3px;
+      background: #fff;
+      color: inherit;
+      font: inherit;
+      font-size: .84rem;
+    }
+    select:focus { outline: 3px solid #2563eb30; border-color: var(--blue); }
+    select.needs-check { border: 2px solid #f59e0b; background: #fff7e6; }
+
+    /* Step 2: columns */
+    .mapping { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 8px 12px; }
+    .mapping label span { display: block; margin-bottom: 4px; }
+    .mapping select { width: 100%; }
+    .detected { display: grid; grid-template-columns: max-content 1fr; gap: 6px 12px; margin-top: 10px; font-size: .82rem; align-items: start; }
+    .detected dt { color: #34516a; font-weight: 650; padding-top: 3px; }
+    .detected dd { margin: 0; display: flex; flex-wrap: wrap; gap: 4px; }
+    .chip {
+      display: inline-block; padding: 2px 8px;
+      border: 1px solid var(--blue-border); border-radius: 999px;
+      background: var(--blue-soft); color: var(--blue-dark);
+      font-size: .76rem; font-variant-numeric: tabular-nums; white-space: nowrap;
+    }
+    .chip.warn { background: #fff7e6; border-color: #f5d9a6; color: #8a4b08; }
+    .chip.none { background: #f6f8fb; color: var(--muted); }
+
+    .notes {
+      margin-top: 10px; padding: 8px 10px;
+      background: #fff7e6; border: 1px solid #f5d9a6; border-radius: 4px;
+      color: #8a4b08; font-size: .8rem;
+    }
+    .notes strong { display: block; margin-bottom: 3px; }
+    .notes ul { margin: 0; padding-left: 18px; }
+    .notes li { margin: 2px 0; }
+
+    /* Step 3: options */
+    .options { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 8px 16px; align-items: center; }
+    .check { display: flex; align-items: flex-start; gap: 7px; font-weight: 500; cursor: pointer; line-height: 1.35; }
+    .check input { margin: 2px 0 0; accent-color: var(--blue); flex: 0 0 auto; }
+
+    /* Step 4: result */
+    .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; margin-bottom: 10px; }
+    .stat { padding: 8px 10px; border: 1px solid #dce8f7; border-radius: 4px; background: #f8fbfe; }
+    .stat-value { color: var(--blue-dark); font-size: 1.25rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+    .stat-label { color: var(--muted); font-size: .74rem; }
+    .result-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 8px; }
+    .preview-note { margin-left: auto; color: var(--muted); font-size: .76rem; }
+
+    .table-wrap { overflow: auto; max-height: 460px; border: 1px solid #dce8f7; border-radius: 3px; }
+    table { width: 100%; border-collapse: collapse; font-size: .8rem; }
+    th, td { padding: 4px 8px; border-bottom: 1px solid #dce8f7; text-align: left; white-space: nowrap; font-variant-numeric: tabular-nums; }
+    th { position: sticky; top: 0; z-index: 1; background: var(--navy); color: #fff; font-weight: 650; font-size: .76rem; }
+    tbody tr:nth-child(even) td { background: #f3f7fc; }
+    tbody tr.group-start td { border-top: 2px solid var(--blue-border); }
+    td.num { text-align: right; }
+    .result {
+      display: inline-block; min-width: 52px; padding: 1px 6px;
+      border-radius: 3px; background: #edf4fa; color: #34516a;
+      text-align: center; font-size: .74rem; font-weight: 750;
+    }
+    .result.pass { background: #dcfce7; color: #166534; }
+    .result.fail { background: #fee2e2; color: #991b1b; }
+
+    .status {
+      display: flex; align-items: center; gap: 8px;
+      margin: 8px 0; padding: 8px 10px; min-height: 36px;
+      border-radius: 3px; border: 1px solid var(--blue-border);
+      background: var(--blue-soft); color: #34516a; font-size: .84rem;
+    }
+    .status.ok { background: #ecfdf3; border-color: #a7e3bf; color: #166534; }
+    .status.error { background: #fef2f2; border-color: #f5b5b5; color: #991b1b; }
+    .status.busy::before {
+      content: ""; width: 14px; height: 14px; flex: 0 0 auto;
+      border: 2px solid var(--blue-border); border-top-color: var(--blue); border-radius: 50%;
+      animation: spin .8s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    footer { margin-top: 14px; color: var(--muted); font-size: .74rem; text-align: center; }
+
+    @media (max-width: 600px) {
+      body { padding: 8px 6px 14px; }
+      .panel { padding: 8px; }
+      .drop-zone { padding: 12px; }
+      .preview-note { margin-left: 0; flex-basis: 100%; }
+      .detected { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header class="page-header">
+      <div>
+        <h1>Loss Report Converter</h1>
+        <p class="page-sub" data-i18n="subtitle"></p>
+      </div>
+      <div class="header-actions">
+        <a class="btn" href="../">← PCB Lab</a>
+        <button id="clear" class="btn" type="button" data-i18n="clear" hidden></button>
+        <button id="language-toggle" class="btn" type="button" aria-label="切换语言 / เปลี่ยนภาษา">中文</button>
+      </div>
+    </header>
+
+    <section class="panel" aria-labelledby="step1-title">
+      <h2 id="step1-title"><span class="step">1</span><span data-i18n="step1"></span></h2>
+      <label class="drop-zone" id="drop-zone">
+        <input id="file-input" type="file" accept=".csv,.txt,.tsv,text/csv,text/plain">
+        <svg class="drop-icon" viewBox="0 0 40 40" aria-hidden="true">
+          <rect width="40" height="40" rx="8" fill="#fff"/>
+          <path d="M12 8h11l7 7v17H12z" fill="#eaf3fa" stroke="#1769aa" stroke-width="1.6" stroke-linejoin="round"/>
+          <path d="M23 8v7h7" fill="none" stroke="#1769aa" stroke-width="1.6" stroke-linejoin="round"/>
+          <path d="M15.5 20h11M15.5 24h11M15.5 28h7" stroke="#7aa7cc" stroke-width="1.6" stroke-linecap="round"/>
+        </svg>
+        <span>
+          <span class="drop-main" data-i18n="dropMain"></span>
+          <span class="drop-sub" data-i18n="dropSub" style="display:block"></span>
+        </span>
+      </label>
+      <div id="file-info" class="file-info" hidden>
+        <span id="file-name" class="file-name"></span>
+        <span class="meta" id="file-size"></span>
+        <span class="inline-field">
+          <label for="encoding" data-i18n="encoding"></label>
+          <select id="encoding">
+            <option value="auto" data-i18n="encAuto"></option>
+            <option value="utf-8">UTF-8</option>
+            <option value="windows-1252">Windows-1252</option>
+            <option value="windows-874">Windows-874 (ไทย)</option>
+            <option value="gb18030">GB18030 (中文)</option>
+            <option value="utf-16le">UTF-16 LE</option>
+          </select>
+        </span>
+        <span class="inline-field">
+          <label for="delimiter" data-i18n="delimiter"></label>
+          <select id="delimiter">
+            <option value="auto" data-i18n="encAuto"></option>
+            <option value=",">,</option>
+            <option value=";">;</option>
+            <option value="&#9;">Tab</option>
+            <option value="|">|</option>
+          </select>
+        </span>
+        <span class="meta" id="file-detected"></span>
+      </div>
+    </section>
+
+    <div id="status" class="status" role="status" aria-live="polite"></div>
+
+    <section id="mapping-panel" class="panel" aria-labelledby="step2-title" hidden>
+      <h2 id="step2-title"><span class="step">2</span><span data-i18n="step2"></span></h2>
+      <div class="mapping">
+        <label><span>Serial Number</span><select id="map-serial" data-base="serial"></select></label>
+        <label><span>Test Point</span><select id="map-testPoint" data-base="testPoint"></select></label>
+        <label><span>Total Result</span><select id="map-total" data-base="total"></select></label>
+      </div>
+      <dl class="detected">
+        <dt data-i18n="freqPoints"></dt><dd id="points-list"></dd>
+        <dt data-i18n="inchCols"></dt><dd id="inch-list"></dd>
+      </dl>
+      <div id="notes" class="notes" hidden>
+        <strong data-i18n="notesTitle"></strong>
+        <ul id="notes-list"></ul>
+      </div>
+    </section>
+
+    <section id="options-panel" class="panel" aria-labelledby="step3-title" hidden>
+      <h2 id="step3-title"><span class="step">3</span><span data-i18n="step3"></span></h2>
+      <div class="options">
+        <label class="inline-field"><span data-i18n="sort"></span>
+          <select id="sort">
+            <option value="tp-freq-serial">Test Point → Frequency → Serial</option>
+            <option value="serial-tp-freq">Serial → Test Point → Frequency</option>
+            <option value="original" data-i18n="sortOriginal"></option>
+          </select>
+        </label>
+        <label class="check"><input id="opt-skip" type="checkbox" checked><span data-i18n="optSkip"></span></label>
+        <label class="check"><input id="opt-bom" type="checkbox" checked><span data-i18n="optBom"></span></label>
+        <label class="check"><input id="opt-legacy" type="checkbox"><span data-i18n="optLegacy"></span></label>
+      </div>
+    </section>
+
+    <section id="result-panel" class="panel" aria-labelledby="step4-title" hidden>
+      <h2 id="step4-title"><span class="step">4</span><span data-i18n="step4"></span></h2>
+      <div class="stats" id="stats"></div>
+      <div class="result-actions">
+        <button id="download" class="btn primary big" type="button">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2v8m0 0L4.8 6.8M8 10l3.2-3.2M3 13h10" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <span data-i18n="download"></span>
+        </button>
+        <button id="copy" class="btn big" type="button">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><rect x="5" y="5" width="8" height="9" rx="1.2" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M3 11V3.2C3 2.5 3.5 2 4.2 2H10" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+          <span id="copy-label" data-i18n="copy"></span>
+        </button>
+        <span id="preview-note" class="preview-note"></span>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr id="preview-head"></tr></thead>
+          <tbody id="preview-body"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <footer>PCB Lab · Loss Report Converter — <span data-i18n="privacy"></span></footer>
+  </main>
+
+  <script>
+    "use strict";
+
+    // ---------- Text (Thai / Chinese) ----------
+    const TEXT = {
+      th: {
+        subtitle: "แปลงรายงาน LOSS แบบแนวกว้าง เป็นหนึ่งแถวต่อหนึ่งความถี่",
+        clear: "ล้างไฟล์",
+        button: "中文",
+        step1: "เลือกไฟล์",
+        dropMain: "ลากไฟล์ CSV มาวางที่นี่ หรือคลิกเพื่อเลือกไฟล์",
+        dropSub: "หรือคัดลอกตารางจาก Excel แล้วกด Ctrl+V บนหน้านี้",
+        encoding: "การเข้ารหัส",
+        encAuto: "อัตโนมัติ",
+        delimiter: "ตัวคั่น",
+        detected: (enc, delim, row) => `อ่านเป็น ${enc} · ตัวคั่น ${delim} · หัวตารางแถวที่ ${row}`,
+        pasted: "ข้อมูลที่วาง",
+        step2: "ตรวจสอบคอลัมน์",
+        notFound: "— ไม่พบ (เว้นว่าง) —",
+        freqPoints: "จุดความถี่",
+        inchCols: "Line Impedance (Mean)",
+        none: "ไม่พบ",
+        missing: "ขาด",
+        notesTitle: "ข้อควรตรวจสอบ",
+        step3: "ตัวเลือก",
+        sort: "เรียงลำดับ",
+        sortOriginal: "ตามลำดับในไฟล์ต้นฉบับ",
+        optSkip: "ข้ามจุดความถี่ที่ไม่มีข้อมูลเลย",
+        optBom: "เปิดด้วย Excel ได้ถูกต้อง (Ω ไม่เพี้ยน)",
+        optLegacy: "ใช้หัวคอลัมน์แบบเดิม \"Impendance\" (ถ้าไฟล์ปลายทางยังอ้างชื่อนี้)",
+        step4: "ผลลัพธ์",
+        statIn: "แถวต้นฉบับ",
+        statOut: "แถวผลลัพธ์",
+        statSerial: "Serial",
+        statTp: "Test Point",
+        statFreq: "จุดความถี่",
+        download: "ดาวน์โหลด CSV",
+        copy: "คัดลอกไปวางใน Excel",
+        copied: "คัดลอกแล้ว ✓",
+        copyFail: "คัดลอกไม่สำเร็จ",
+        previewAll: (n) => `แสดงทั้งหมด ${n} แถว`,
+        previewSome: (n, total) => `แสดง ${n} จาก ${total} แถว (ไฟล์ที่ดาวน์โหลดมีครบทุกแถว)`,
+        privacy: "ไฟล์ถูกประมวลผลในเบราว์เซอร์นี้เท่านั้น ไม่ถูกส่งออกไปที่ใด",
+        ready: "เลือกไฟล์ CSV ของรายงาน LOSS เพื่อเริ่ม",
+        reading: "กำลังอ่านไฟล์…",
+        done: (n) => `แปลงสำเร็จ ${n.toLocaleString()} แถว — ตรวจสอบตัวอย่างแล้วกดดาวน์โหลด`,
+        doneWarn: (n, w) => `แปลงสำเร็จ ${n.toLocaleString()} แถว — มีข้อควรตรวจสอบ ${w} ข้อ (ดูในขั้นที่ 2)`,
+        downloaded: (name) => `ดาวน์โหลดแล้ว: ${name}`,
+        errEmpty: "ไฟล์ว่างหรืออ่านไม่ได้",
+        errRead: "อ่านไฟล์ไม่สำเร็จ",
+        errNoHeader: "ไม่พบหัวตารางของรายงาน LOSS — ไฟล์ต้องมีคอลัมน์เช่น Frequency 1st, Measured Loss 1st",
+        errNoPoints: "ไม่พบคอลัมน์ความถี่ที่มีลำดับ เช่น Frequency 1st / Measured Loss 1st",
+        errNoRows: "ไม่มีข้อมูลหลังแปลง — ตรวจสอบว่าไฟล์มีข้อมูลใต้หัวตาราง",
+        errNotText: "ไฟล์นี้ไม่ใช่ CSV/ข้อความ (เช่น .xlsx) — ให้ Save As เป็น CSV ก่อน หรือคัดลอกตารางมาวาง",
+        w: {
+          missingBase: (name) => `ไม่พบคอลัมน์ ${name} — ช่องนี้จะว่าง เลือกคอลัมน์เองได้ด้านบน`,
+          missingField: (idx, field) => `จุดความถี่ที่ ${idx} ไม่มีคอลัมน์ ${field} — ช่องนี้จะว่าง`,
+          dupHeader: (h) => `หัวคอลัมน์ซ้ำ "${h}" — ใช้คอลัมน์แรก`,
+          noInch: "ไม่พบคอลัมน์ Line Impedance (… inch … Mean) — ผลลัพธ์จะไม่มีคอลัมน์นี้",
+          fallbackEncoding: "ไฟล์ไม่ใช่ UTF-8 จึงอ่านเป็น Windows-1252 — ถ้าตัวอักษรเพี้ยนให้เปลี่ยนการเข้ารหัสด้านบน",
+          repeatedHeader: (n) => `ข้ามแถวหัวตารางที่ซ้ำ ${n} แถว`,
+          skippedPoints: (n) => `ข้ามจุดความถี่ที่ไม่มีข้อมูล ${n} จุด`,
+          badFreq: (n, ex) => `ค่า Frequency ที่ไม่ใช่ตัวเลข ${n} ค่า (เช่น "${ex}")`,
+          blankFreq: (n) => `มี ${n} จุดที่มีค่า Loss แต่ Frequency ว่าง`,
+          dupKey: (n, ex) => `พบ Serial + Test Point ซ้ำ ${n} คู่ (เช่น ${ex})`,
+          blankSerial: (n) => `มี ${n} แถวที่ Serial Number ว่าง`,
+          rowLen: (n) => `มี ${n} แถวที่จำนวนคอลัมน์ไม่ตรงกับหัวตาราง`
+        }
+      },
+      zh: {
+        subtitle: "将宽格式 LOSS 报告转换为每个频点一行",
+        clear: "清除文件",
+        button: "ไทย",
+        step1: "选择文件",
+        dropMain: "将 CSV 文件拖到此处，或点击选择文件",
+        dropSub: "也可以从 Excel 复制表格，然后在本页按 Ctrl+V",
+        encoding: "编码",
+        encAuto: "自动",
+        delimiter: "分隔符",
+        detected: (enc, delim, row) => `按 ${enc} 读取 · 分隔符 ${delim} · 表头在第 ${row} 行`,
+        pasted: "粘贴的数据",
+        step2: "检查列",
+        notFound: "— 未找到（留空）—",
+        freqPoints: "频点",
+        inchCols: "Line Impedance (Mean)",
+        none: "未找到",
+        missing: "缺",
+        notesTitle: "需要检查",
+        step3: "选项",
+        sort: "排序",
+        sortOriginal: "按原文件顺序",
+        optSkip: "跳过完全没有数据的频点",
+        optBom: "用 Excel 打开时正确显示（Ω 不乱码）",
+        optLegacy: "使用旧列名 \"Impendance\"（如果下游文件仍引用此名称）",
+        step4: "结果",
+        statIn: "原始行数",
+        statOut: "结果行数",
+        statSerial: "Serial",
+        statTp: "Test Point",
+        statFreq: "频点",
+        download: "下载 CSV",
+        copy: "复制到 Excel",
+        copied: "已复制 ✓",
+        copyFail: "复制失败",
+        previewAll: (n) => `显示全部 ${n} 行`,
+        previewSome: (n, total) => `显示 ${n} / ${total} 行（下载的文件包含全部行）`,
+        privacy: "文件仅在本浏览器中处理，不会上传到任何地方",
+        ready: "请选择 LOSS 报告 CSV 文件开始",
+        reading: "正在读取文件…",
+        done: (n) => `转换成功 ${n.toLocaleString()} 行 — 检查预览后点击下载`,
+        doneWarn: (n, w) => `转换成功 ${n.toLocaleString()} 行 — 有 ${w} 项需要检查（见第 2 步）`,
+        downloaded: (name) => `已下载：${name}`,
+        errEmpty: "文件为空或无法读取",
+        errRead: "读取文件失败",
+        errNoHeader: "未找到 LOSS 报告表头 — 文件需要包含 Frequency 1st、Measured Loss 1st 等列",
+        errNoPoints: "未找到带序号的频点列，例如 Frequency 1st / Measured Loss 1st",
+        errNoRows: "转换后没有数据 — 请确认表头下方有数据",
+        errNotText: "此文件不是 CSV/文本（例如 .xlsx）— 请先另存为 CSV，或复制表格后粘贴",
+        w: {
+          missingBase: (name) => `未找到 ${name} 列 — 该栏将留空，可在上方手动选择`,
+          missingField: (idx, field) => `第 ${idx} 个频点缺少 ${field} 列 — 该栏将留空`,
+          dupHeader: (h) => `表头重复 "${h}" — 使用第一列`,
+          noInch: "未找到 Line Impedance（… inch … Mean）列 — 结果中不含此列",
+          fallbackEncoding: "文件不是 UTF-8，已按 Windows-1252 读取 — 如出现乱码请在上方更改编码",
+          repeatedHeader: (n) => `跳过重复的表头行 ${n} 行`,
+          skippedPoints: (n) => `跳过没有数据的频点 ${n} 个`,
+          badFreq: (n, ex) => `非数字的 Frequency 值 ${n} 个（例如 "${ex}"）`,
+          blankFreq: (n) => `有 ${n} 个频点有 Loss 值但 Frequency 为空`,
+          dupKey: (n, ex) => `发现重复的 Serial + Test Point ${n} 组（例如 ${ex}）`,
+          blankSerial: (n) => `有 ${n} 行 Serial Number 为空`,
+          rowLen: (n) => `有 ${n} 行列数与表头不一致`
+        }
+      }
+    };
+
+    const FIELD_LABEL = {
+      frequency: "Frequency",
+      maxSpec: "Max Spec Loss",
+      measured: "Measured Loss",
+      fit: "Fit Loss",
+      uncertainty: "Uncertainty (%)"
+    };
+    const FIELD_ORDER = ["frequency", "maxSpec", "measured", "fit", "uncertainty"];
+    const BASE_LABEL = { serial: "Serial Number", testPoint: "Test Point", total: "Total Result" };
+    const BASE_ORDER = ["serial", "testPoint", "total"];
+    const PREVIEW_LIMIT = 300;
+
+    // ---------- Header recognition ----------
+    // Order matters: the loss fields are checked before the plain "frequency" word.
+    const FIELD_PATTERNS = [
+      ["maxSpec", /max\.?\s*spec(?:ification)?\.?\s*loss|spec\.?\s*max\.?\s*loss|max\.?\s*spec\b/],
+      ["measured", /measured?\.?\s*loss|meas\.?\s*loss/],
+      ["fit", /fit(?:ted|ting)?\.?\s*loss/],
+      ["uncertainty", /uncertainty|uncert\./],
+      ["frequency", /\bfreq(?:uency)?\b/]
+    ];
+    const BASE_PATTERNS = {
+      serial: [/^serial\s*(?:number|no\.?|num|#)?$/, /serial/, /^s\s*\/\s*n$/, /^sn$/, /\bs\/n\b/],
+      testPoint: [/^test\s*point$/, /test\s*point|testpoint|test_point/, /^tp$/, /\btp\b/, /^point$/],
+      total: [/^total\s*result$/, /total\s*result/, /overall\s*result/, /^result$/, /^(?:pass\s*\/\s*fail|judge?ment)$/]
+    };
+    const INCH_PATTERN = /(\d+(?:\.\d+)?)\s*[-_ ]?\s*(?:inch(?:es)?|in\b|")/;
+    const MEAN_PATTERN = /\bmean\b|\bavg\b|\baverage\b|:mean/;
+    const UNIT_AFTER = /^\s*(?:ghz|mhz|khz|hz|inch|in\b|mil|mm|um|%|db|ohm|Ω)/i;
+
+    function cleanHeader(value) {
+      return String(value ?? "").replace(/^﻿/, "").replace(/\s+/g, " ").trim();
+    }
+
+    function normHeader(value) {
+      return cleanHeader(value).toLowerCase();
+    }
+
+    function pointIndex(header, keywordRegex) {
+      const rest = header.replace(keywordRegex, " ");
+      const ordinal = rest.match(/(\d+)\s*(?:st|nd|rd|th)\b/i);
+      if (ordinal) return Number(ordinal[1]);
+      const numbers = [];
+      const re = /(\d+(?:\.\d+)?)/g;
+      let m;
+      while ((m = re.exec(rest))) {
+        if (m[1].includes(".")) continue;
+        const before = rest[m.index - 1] || "";
+        const after = rest.slice(m.index + m[1].length);
+        if (/[\d.]/.test(before) || UNIT_AFTER.test(after)) continue;
+        numbers.push(Number(m[1]));
+      }
+      return numbers.length ? numbers[numbers.length - 1] : null;
+    }
+
+    function classifyHeader(raw) {
+      const h = normHeader(raw);
+      if (!h) return null;
+      const inch = h.match(INCH_PATTERN);
+      if (inch && MEAN_PATTERN.test(h) && !/loss|freq/.test(h)) {
+        return { kind: "inch", length: inch[1].replace(/\.0+$/, "") };
+      }
+      for (const [field, re] of FIELD_PATTERNS) {
+        if (re.test(h)) return { kind: "point", field, index: pointIndex(h, re) };
+      }
+      return null;
+    }
+
+    function baseMatchLevel(raw, key) {
+      const h = normHeader(raw);
+      const list = BASE_PATTERNS[key];
+      for (let i = 0; i < list.length; i++) if (list[i].test(h)) return i;
+      return -1;
+    }
+
+    // ---------- Decoding ----------
+    function decodeBytes(bytes, mode) {
+      if (mode && mode !== "auto") {
+        return { text: new TextDecoder(mode).decode(bytes), encoding: mode, fallback: false };
+      }
+      if (bytes[0] === 0xEF && bytes[1] === 0xBB && bytes[2] === 0xBF) {
+        return { text: new TextDecoder("utf-8").decode(bytes), encoding: "UTF-8", fallback: false };
+      }
+      if (bytes[0] === 0xFF && bytes[1] === 0xFE) {
+        return { text: new TextDecoder("utf-16le").decode(bytes), encoding: "UTF-16 LE", fallback: false };
+      }
+      if (bytes[0] === 0xFE && bytes[1] === 0xFF) {
+        return { text: new TextDecoder("utf-16be").decode(bytes), encoding: "UTF-16 BE", fallback: false };
+      }
+      // UTF-16 without BOM: many zero bytes in odd positions.
+      const sample = Math.min(bytes.length, 4000);
+      let oddZeros = 0;
+      for (let i = 1; i < sample; i += 2) if (bytes[i] === 0) oddZeros++;
+      if (sample > 20 && oddZeros > sample / 4) {
+        return { text: new TextDecoder("utf-16le").decode(bytes), encoding: "UTF-16 LE", fallback: false };
+      }
+      try {
+        return { text: new TextDecoder("utf-8", { fatal: true }).decode(bytes), encoding: "UTF-8", fallback: false };
+      } catch (error) {
+        return { text: new TextDecoder("windows-1252").decode(bytes), encoding: "Windows-1252", fallback: true };
+      }
+    }
+
+    function looksBinary(bytes) {
+      // .xlsx / .zip start with "PK", old .xls with D0 CF 11 E0.
+      if (bytes[0] === 0x50 && bytes[1] === 0x4B) return true;
+      if (bytes[0] === 0xD0 && bytes[1] === 0xCF && bytes[2] === 0x11 && bytes[3] === 0xE0) return true;
+      return false;
+    }
+
+    // ---------- CSV parsing ----------
+    function parseDelimited(text, delim, maxRows = Infinity) {
+      const rows = [];
+      let row = [];
+      let field = "";
+      let inQuotes = false;
+      let fieldStart = true;
+      const n = text.length;
+      for (let i = 0; i < n; i++) {
+        const c = text[i];
+        if (inQuotes) {
+          if (c === '"') {
+            if (text[i + 1] === '"') { field += '"'; i++; }
+            else inQuotes = false;
+          } else {
+            field += c;
+          }
+          continue;
+        }
+        if (c === '"' && fieldStart) { inQuotes = true; fieldStart = false; continue; }
+        if (c === delim) { row.push(field); field = ""; fieldStart = true; continue; }
+        if (c === "\n" || c === "\r") {
+          row.push(field); rows.push(row);
+          row = []; field = ""; fieldStart = true;
+          if (c === "\r" && text[i + 1] === "\n") i++;
+          if (rows.length >= maxRows) return rows;
+          continue;
+        }
+        if (fieldStart && (c === " " || c === "\t") && c !== delim) {
+          // Allow spaces before an opening quote:  a, "b"
+          let j = i;
+          while (j < n && (text[j] === " " || (text[j] === "\t" && delim !== "\t"))) j++;
+          if (text[j] === '"') { i = j; inQuotes = true; fieldStart = false; continue; }
+        }
+        field += c;
+        fieldStart = false;
+      }
+      if (field !== "" || row.length) { row.push(field); rows.push(row); }
+      return rows;
+    }
+
+    function detectDelimiter(text) {
+      const sample = text.slice(0, 200000);
+      let best = ",";
+      let bestScore = 0;
+      for (const d of [",", ";", "\t", "|"]) {
+        const rows = parseDelimited(sample, d, 60).filter((r) => r.length > 1 || (r[0] || "").trim());
+        if (!rows.length) continue;
+        const counts = new Map();
+        rows.forEach((r) => counts.set(r.length, (counts.get(r.length) || 0) + 1));
+        let mode = 1, modeCount = 0;
+        counts.forEach((count, len) => { if (len > 1 && (count > modeCount || (count === modeCount && len > mode))) { mode = len; modeCount = count; } });
+        const score = mode > 1 ? modeCount * Math.log2(mode + 1) : 0;
+        if (score > bestScore) { bestScore = score; best = d; }
+      }
+      return best;
+    }
+
+    // ---------- Column mapping ----------
+    function findHeaderRow(rows) {
+      let bestRow = -1;
+      let bestScore = 0;
+      const limit = Math.min(rows.length, 60);
+      for (let r = 0; r < limit; r++) {
+        let score = 0;
+        rows[r].forEach((cell) => {
+          const c = classifyHeader(cell);
+          if (c && c.kind === "point") score += c.index !== null ? 2 : 1;
+          else if (c && c.kind === "inch") score += 1;
+          else if (BASE_ORDER.some((key) => baseMatchLevel(cell, key) >= 0 && baseMatchLevel(cell, key) <= 1)) score += 2;
+        });
+        if (score > bestScore) { bestScore = score; bestRow = r; }
+      }
+      return bestScore >= 3 ? bestRow : -1;
+    }
+
+    function buildMapping(rows, overrides) {
+      const headerRow = findHeaderRow(rows);
+      if (headerRow < 0) throw new AppError("errNoHeader");
+      const headers = rows[headerRow].map(cleanHeader);
+      const notes = [];
+      const used = new Set();
+      const points = new Map();
+      const unindexed = {};
+      const indexedFields = new Set();
+      const inchByLength = new Map();
+      const pointsWithIndex = [];
+
+      headers.forEach((h, col) => {
+        const c = classifyHeader(h);
+        if (!c) return;
+        if (c.kind === "inch") {
+          if (inchByLength.has(c.length)) { notes.push(["dupHeader", h]); used.add(col); return; }
+          inchByLength.set(c.length, col);
+          used.add(col);
+          return;
+        }
+        if (c.index === null) { (unindexed[c.field] ||= []).push(col); used.add(col); return; }
+        indexedFields.add(c.field);
+        pointsWithIndex.push({ ...c, col });
+        used.add(col);
+      });
+
+      // Columns without an index: number them in order if that field has no numbered columns at all.
+      Object.entries(unindexed).forEach(([field, cols]) => {
+        if (indexedFields.has(field)) { cols.forEach((col) => notes.push(["dupHeader", headers[col]])); return; }
+        cols.forEach((col, i) => pointsWithIndex.push({ kind: "point", field, index: i + 1, col }));
+      });
+
+      pointsWithIndex.forEach(({ field, index, col }) => {
+        if (!points.has(index)) points.set(index, { index, cols: {} });
+        const p = points.get(index);
+        if (p.cols[field] !== undefined) { notes.push(["dupHeader", headers[col]]); return; }
+        p.cols[field] = col;
+      });
+
+      const pointList = [...points.values()].sort((a, b) => a.index - b.index);
+      if (!pointList.length) throw new AppError("errNoPoints");
+      pointList.forEach((p) => {
+        FIELD_ORDER.forEach((field) => {
+          if (p.cols[field] === undefined) notes.push(["missingField", p.index, FIELD_LABEL[field]]);
+        });
+      });
+
+      const base = {};
+      BASE_ORDER.forEach((key) => {
+        if (overrides && overrides[key] !== undefined) {
+          base[key] = overrides[key] < headers.length ? overrides[key] : -1;
+          if (base[key] >= 0) used.add(base[key]);
+          return;
+        }
+        let bestCol = -1, bestLevel = Infinity;
+        headers.forEach((h, col) => {
+          if (used.has(col)) return;
+          const level = baseMatchLevel(h, key);
+          if (level >= 0 && level < bestLevel) { bestLevel = level; bestCol = col; }
+        });
+        base[key] = bestCol;
+        if (bestCol >= 0) used.add(bestCol);
+      });
+      BASE_ORDER.forEach((key) => { if (base[key] < 0) notes.push(["missingBase", BASE_LABEL[key]]); });
+
+      const inch = [...inchByLength.entries()]
+        .map(([length, col]) => ({ length, col }))
+        .sort((a, b) => Number(b.length) - Number(a.length));
+      if (!inch.length) notes.push(["noInch"]);
+
+      return { headerRow, headers, base, points: pointList, inch, notes };
+    }
+
+    // ---------- Conversion ----------
+    const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: "base" });
+
+    function parseFrequency(value) {
+      let s = String(value).trim();
+      if (!s) return NaN;
+      if (/^[-+]?\d+,\d+(\s*[a-z]*)$/i.test(s)) s = s.replace(",", ".");
+      else s = s.replace(/,/g, "");
+      const m = s.match(/[-+]?(?:\d+\.?\d*|\.\d+)(?:e[-+]?\d+)?/i);
+      if (!m) return NaN;
+      let v = parseFloat(m[0]);
+      const unit = s.slice(m.index + m[0].length).trim().toLowerCase();
+      if (unit.startsWith("ghz")) v *= 1e9;
+      else if (unit.startsWith("mhz")) v *= 1e6;
+      else if (unit.startsWith("khz")) v *= 1e3;
+      return v;
+    }
+
+    function convert(rows, mapping, options) {
+      const { headerRow, headers, base, points, inch } = mapping;
+      const notes = [];
+      const headerSig = headers.map((h) => h.toLowerCase()).join("\u0001");
+      const lastUsedCol = Math.max(
+        ...Object.values(base),
+        ...points.flatMap((p) => Object.values(p.cols)),
+        ...inch.map((c) => c.col)
+      );
+      let repeatedHeader = 0, skippedPoints = 0, badFreq = 0, blankFreq = 0, blankSerial = 0, rowLen = 0, inputRows = 0;
+      let badFreqExample = "";
+      const keyCount = new Map();
+      const records = [];
+
+      for (let r = headerRow + 1; r < rows.length; r++) {
+        const row = rows[r];
+        if (!row.some((cell) => String(cell).trim())) continue;
+        if (row.map((cell) => cleanHeader(cell).toLowerCase()).join("\u0001") === headerSig) { repeatedHeader++; continue; }
+        inputRows++;
+        if (row.length <= lastUsedCol || (row.length > headers.length && row.slice(headers.length).some((c) => String(c).trim()))) rowLen++;
+        const get = (col) => (col >= 0 && col < row.length ? String(row[col]).trim() : "");
+
+        const serial = get(base.serial);
+        const testPoint = get(base.testPoint);
+        const total = get(base.total);
+        if (base.serial >= 0 && !serial) blankSerial++;
+        const key = serial + "\u0001" + testPoint;
+        keyCount.set(key, (keyCount.get(key) || 0) + 1);
+        const inchValues = inch.map((c) => get(c.col));
+
+        points.forEach((p, pi) => {
+          const v = {};
+          FIELD_ORDER.forEach((field) => { v[field] = p.cols[field] !== undefined ? get(p.cols[field]) : ""; });
+          const allBlank = FIELD_ORDER.every((field) => !v[field]);
+          if (allBlank && options.skipEmpty) { skippedPoints++; return; }
+          const freqNum = parseFrequency(v.frequency);
+          if (v.frequency && Number.isNaN(freqNum)) { badFreq++; if (!badFreqExample) badFreqExample = v.frequency; }
+          if (!v.frequency && !allBlank) blankFreq++;
+          records.push({
+            serial, testPoint, total,
+            frequency: v.frequency, maxSpec: v.maxSpec, measured: v.measured, fit: v.fit, uncertainty: v.uncertainty,
+            inch: inchValues,
+            _row: r, _pi: pi, _freq: Number.isNaN(freqNum) ? null : freqNum
+          });
+        });
+      }
+
+      if (!records.length) throw new AppError("errNoRows");
+
+      // Test point order = order of first appearance in the file.
+      const tpRank = new Map();
+      records.forEach((rec) => { if (!tpRank.has(rec.testPoint)) tpRank.set(rec.testPoint, tpRank.size); });
+      const cmpFreq = (a, b) => {
+        if (a._freq !== null && b._freq !== null && a._freq !== b._freq) return a._freq - b._freq;
+        if ((a._freq === null) !== (b._freq === null)) return a._freq === null ? 1 : -1;
+        return a._pi - b._pi;
+      };
+      const cmpTp = (a, b) => tpRank.get(a.testPoint) - tpRank.get(b.testPoint);
+      const cmpSerial = (a, b) => {
+        if (!a.serial !== !b.serial) return a.serial ? -1 : 1;
+        return collator.compare(a.serial, b.serial);
+      };
+      const cmpOrig = (a, b) => (a._row - b._row) || (a._pi - b._pi);
+      const chains = {
+        "tp-freq-serial": [cmpTp, cmpFreq, cmpSerial, cmpOrig],
+        "serial-tp-freq": [cmpSerial, cmpTp, cmpFreq, cmpOrig],
+        "original": [cmpOrig]
+      };
+      const chain = chains[options.sort] || chains["tp-freq-serial"];
+      records.sort((a, b) => {
+        for (const cmp of chain) { const d = cmp(a, b); if (d) return d; }
+        return 0;
+      });
+
+      const dups = [...keyCount.entries()].filter(([, n]) => n > 1);
+      if (repeatedHeader) notes.push(["repeatedHeader", repeatedHeader]);
+      if (skippedPoints) notes.push(["skippedPoints", skippedPoints]);
+      if (badFreq) notes.push(["badFreq", badFreq, badFreqExample]);
+      if (blankFreq) notes.push(["blankFreq", blankFreq]);
+      if (dups.length) notes.push(["dupKey", dups.length, dups[0][0].replace("\u0001", " / ")]);
+      if (blankSerial) notes.push(["blankSerial", blankSerial]);
+      if (rowLen) notes.push(["rowLen", rowLen]);
+
+      const serials = new Set(records.map((r) => r.serial));
+      return {
+        records,
+        notes,
+        stats: { inputRows, outputRows: records.length, serials: serials.size, testPoints: tpRank.size, points: points.length }
+      };
+    }
+
+    function outputHeaders(mapping, legacy) {
+      const word = legacy ? "Impendance" : "Impedance";
+      return [
+        "Serial Number", "Test Point", "Total Result",
+        ...FIELD_ORDER.map((f) => FIELD_LABEL[f]),
+        ...mapping.inch.map((c) => `${c.length}inch Line ${word} (Ω):Mean`)
+      ];
+    }
+
+    function recordValues(rec) {
+      return [rec.serial, rec.testPoint, rec.total, rec.frequency, rec.maxSpec, rec.measured, rec.fit, rec.uncertainty, ...rec.inch];
+    }
+
+    function toCSV(headers, records, withBom) {
+      const quote = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+      const lines = [headers.map(quote).join(",")];
+      records.forEach((rec) => lines.push(recordValues(rec).map(quote).join(",")));
+      return (withBom ? "﻿" : "") + lines.join("\r\n") + "\r\n";
+    }
+
+    function toTSV(headers, records) {
+      const clean = (v) => String(v ?? "").replace(/[\t\r\n]+/g, " ");
+      const lines = [headers.map(clean).join("\t")];
+      records.forEach((rec) => lines.push(recordValues(rec).map(clean).join("\t")));
+      return lines.join("\r\n");
+    }
+
+    class AppError extends Error {
+      constructor(key) { super(key); this.key = key; }
+    }
+
+    // ---------- State & UI ----------
+    const state = {
+      bytes: null,
+      fileName: "",
+      fileSize: 0,
+      pasted: false,
+      decoded: null,
+      delimiter: ",",
+      rows: null,
+      mapping: null,
+      overrides: {},
+      result: null,
+      error: null,
+      status: { key: "ready", args: [], type: "" }
+    };
+
+    const $ = (id) => document.getElementById(id);
+    let language = "th";
+    try { if (localStorage.getItem("pcblab-language") === "zh") language = "zh"; } catch (error) { /* storage unavailable */ }
+    const t = () => TEXT[language];
+
+    function message(key, args = []) {
+      const value = t()[key];
+      return typeof value === "function" ? value(...args) : value;
+    }
+
+    function noteText([key, ...args]) {
+      const value = t().w[key];
+      return typeof value === "function" ? value(...args) : value;
+    }
+
+    function setStatus(key, args = [], type = "") {
+      state.status = { key, args, type };
+      renderStatus();
+    }
+
+    function renderStatus() {
+      const el = $("status");
+      el.textContent = message(state.status.key, state.status.args);
+      el.className = "status" + (state.status.type ? " " + state.status.type : "");
+    }
+
+    function formatSize(bytes) {
+      if (bytes < 1024) return bytes + " B";
+      if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + " KB";
+      return (bytes / 1024 / 1024).toFixed(2) + " MB";
+    }
+
+    function colLetter(index) {
+      let s = "";
+      let n = index + 1;
+      while (n > 0) { const m = (n - 1) % 26; s = String.fromCharCode(65 + m) + s; n = Math.floor((n - 1) / 26); }
+      return s;
+    }
+
+    function delimiterName(d) {
+      return d === "\t" ? "Tab" : d;
+    }
+
+    function applyStaticText() {
+      const text = t();
+      document.documentElement.lang = language === "zh" ? "zh-CN" : "th";
+      document.querySelectorAll("[data-i18n]").forEach((el) => {
+        const v = text[el.dataset.i18n];
+        if (typeof v === "string") el.textContent = v;
+      });
+      $("language-toggle").textContent = text.button;
+    }
+
+    function process() {
+      state.result = null;
+      state.mapping = null;
+      state.error = null;
+      if (!state.bytes) { render(); return; }
+      try {
+        if (looksBinary(state.bytes)) throw new AppError("errNotText");
+        const mode = $("encoding").value;
+        state.decoded = decodeBytes(state.bytes, mode);
+        const text = state.decoded.text.replace(/^﻿/, "");
+        if (!text.trim()) throw new AppError("errEmpty");
+        const delimChoice = $("delimiter").value;
+        state.delimiter = delimChoice === "auto" ? detectDelimiter(text) : delimChoice;
+        state.rows = parseDelimited(text, state.delimiter);
+        if (!state.rows.length) throw new AppError("errEmpty");
+        state.mapping = buildMapping(state.rows, state.overrides);
+        state.result = convert(state.rows, state.mapping, readOptions());
+        const noteCount = allNotes().length;
+        if (noteCount) setStatus("doneWarn", [state.result.stats.outputRows, noteCount], "ok");
+        else setStatus("done", [state.result.stats.outputRows], "ok");
+      } catch (error) {
+        console.error(error);
+        state.error = error;
+        setStatus(error instanceof AppError ? error.key : "errRead", [], "error");
+      }
+      render();
+    }
+
+    function readOptions() {
+      return {
+        sort: $("sort").value,
+        skipEmpty: $("opt-skip").checked,
+        bom: $("opt-bom").checked,
+        legacy: $("opt-legacy").checked
+      };
+    }
+
+    function allNotes() {
+      const notes = [];
+      if (state.decoded && state.decoded.fallback) notes.push(["fallbackEncoding"]);
+      if (state.mapping) notes.push(...state.mapping.notes);
+      if (state.result) notes.push(...state.result.notes);
+      return notes;
+    }
+
+    function render() {
+      applyStaticText();
+      renderStatus();
+      const hasFile = !!state.bytes;
+      $("clear").hidden = !hasFile;
+      $("file-info").hidden = !hasFile;
+      if (hasFile) {
+        $("file-name").textContent = state.pasted ? t().pasted : state.fileName;
+        $("file-size").textContent = formatSize(state.fileSize);
+        $("file-detected").textContent = state.mapping
+          ? t().detected(state.decoded.encoding, delimiterName(state.delimiter), state.mapping.headerRow + 1)
+          : "";
+      }
+      $("mapping-panel").hidden = !state.mapping;
+      $("options-panel").hidden = !state.mapping;
+      $("result-panel").hidden = !state.result;
+      if (state.mapping) renderMapping();
+      if (state.result) renderResult();
+    }
+
+    function renderMapping() {
+      const { headers, base, points, inch } = state.mapping;
+      BASE_ORDER.forEach((key) => {
+        const select = $("map-" + key);
+        select.replaceChildren();
+        const none = new Option(t().notFound, "-1");
+        select.append(none);
+        headers.forEach((h, col) => {
+          if (!h) return;
+          select.append(new Option(`${colLetter(col)} · ${h}`, String(col)));
+        });
+        select.value = String(base[key]);
+        select.classList.toggle("needs-check", base[key] < 0);
+      });
+
+      const pl = $("points-list");
+      pl.replaceChildren();
+      points.forEach((p) => {
+        const missing = FIELD_ORDER.filter((f) => p.cols[f] === undefined);
+        const chip = document.createElement("span");
+        chip.className = "chip" + (missing.length ? " warn" : "");
+        chip.textContent = `#${p.index}` + (missing.length ? ` (${t().missing} ${missing.map((f) => FIELD_LABEL[f]).join(", ")})` : "");
+        pl.append(chip);
+      });
+
+      const il = $("inch-list");
+      il.replaceChildren();
+      if (!inch.length) {
+        const chip = document.createElement("span");
+        chip.className = "chip none";
+        chip.textContent = t().none;
+        il.append(chip);
+      }
+      inch.forEach((c) => {
+        const chip = document.createElement("span");
+        chip.className = "chip";
+        chip.textContent = `${c.length} inch · ${colLetter(c.col)}`;
+        chip.title = headers[c.col];
+        il.append(chip);
+      });
+
+      const notes = allNotes();
+      $("notes").hidden = !notes.length;
+      const list = $("notes-list");
+      list.replaceChildren();
+      notes.forEach((n) => {
+        const li = document.createElement("li");
+        li.textContent = noteText(n);
+        list.append(li);
+      });
+    }
+
+    function renderResult() {
+      const { stats, records } = state.result;
+      const text = t();
+      const statItems = [
+        [stats.inputRows, text.statIn],
+        [stats.outputRows, text.statOut],
+        [stats.serials, text.statSerial],
+        [stats.testPoints, text.statTp],
+        [stats.points, text.statFreq]
+      ];
+      const statsEl = $("stats");
+      statsEl.replaceChildren();
+      statItems.forEach(([value, label]) => {
+        const box = document.createElement("div");
+        box.className = "stat";
+        box.innerHTML = `<div class="stat-value"></div><div class="stat-label"></div>`;
+        box.querySelector(".stat-value").textContent = Number(value).toLocaleString();
+        box.querySelector(".stat-label").textContent = label;
+        statsEl.append(box);
+      });
+
+      const headers = outputHeaders(state.mapping, $("opt-legacy").checked);
+      const head = $("preview-head");
+      head.replaceChildren();
+      headers.forEach((h) => { const th = document.createElement("th"); th.textContent = h; head.append(th); });
+
+      const body = $("preview-body");
+      body.replaceChildren();
+      const shown = records.slice(0, PREVIEW_LIMIT);
+      const groupKey = (rec) => {
+        const s = $("sort").value;
+        if (s === "serial-tp-freq") return rec.serial + "\u0001" + rec.testPoint;
+        if (s === "original") return rec._row;
+        return rec.testPoint + "\u0001" + rec.frequency;
+      };
+      let prevKey = null;
+      const frag = document.createDocumentFragment();
+      shown.forEach((rec, i) => {
+        const tr = document.createElement("tr");
+        const key = groupKey(rec);
+        if (i > 0 && key !== prevKey) tr.className = "group-start";
+        prevKey = key;
+        recordValues(rec).forEach((value, col) => {
+          const td = document.createElement("td");
+          if (col === 2 && value) {
+            const span = document.createElement("span");
+            span.className = "result" + (/^(pass|ok|passed|good)$/i.test(value) ? " pass" : /^(fail|failed|ng|no\s*good)$/i.test(value) ? " fail" : "");
+            span.textContent = value;
+            td.append(span);
+          } else {
+            td.textContent = value;
+            if (col >= 3 && value !== "" && !Number.isNaN(Number(value))) td.className = "num";
+          }
+          tr.append(td);
+        });
+        frag.append(tr);
+      });
+      body.append(frag);
+      $("preview-note").textContent = records.length > PREVIEW_LIMIT
+        ? text.previewSome(PREVIEW_LIMIT.toLocaleString(), records.length.toLocaleString())
+        : text.previewAll(records.length.toLocaleString());
+      $("copy-label").textContent = text.copy;
+    }
+
+    // ---------- Loading ----------
+    async function loadFile(file) {
+      if (!file) return;
+      setStatus("reading", [], "busy");
+      try {
+        const buffer = await file.arrayBuffer();
+        state.bytes = new Uint8Array(buffer);
+        state.fileName = file.name;
+        state.fileSize = file.size;
+        state.pasted = false;
+      } catch (error) {
+        console.error(error);
+        setStatus("errRead", [], "error");
+        return;
+      }
+      resetChoices();
+      process();
+    }
+
+    function loadText(text) {
+      state.bytes = new TextEncoder().encode(text);
+      state.fileName = "loss_report.csv";
+      state.fileSize = state.bytes.length;
+      state.pasted = true;
+      resetChoices();
+      process();
+    }
+
+    function resetChoices() {
+      state.overrides = {};
+      $("encoding").value = "auto";
+      $("delimiter").value = "auto";
+    }
+
+    function clearAll() {
+      Object.assign(state, { bytes: null, fileName: "", fileSize: 0, pasted: false, decoded: null, rows: null, mapping: null, result: null, error: null, overrides: {} });
+      $("file-input").value = "";
+      resetChoices();
+      setStatus("ready");
+      render();
+    }
+
+    function outputName() {
+      const base = state.pasted ? "loss_report" : state.fileName.replace(/\.(csv|txt|tsv)$/i, "");
+      return `${base}_output.csv`;
+    }
+
+    // ---------- Events ----------
+    $("file-input").addEventListener("change", (e) => {
+      const file = e.target.files[0];
+      e.target.value = ""; // allow choosing the same file again later
+      loadFile(file);
+    });
+
+    let dragDepth = 0;
+    document.addEventListener("dragenter", (e) => { e.preventDefault(); dragDepth++; document.body.classList.add("dragging"); });
+    document.addEventListener("dragleave", () => { dragDepth = Math.max(0, dragDepth - 1); if (!dragDepth) document.body.classList.remove("dragging"); });
+    document.addEventListener("dragover", (e) => e.preventDefault());
+    document.addEventListener("drop", (e) => {
+      e.preventDefault();
+      dragDepth = 0;
+      document.body.classList.remove("dragging");
+      const file = e.dataTransfer && e.dataTransfer.files[0];
+      if (file) loadFile(file);
+    });
+
+    document.addEventListener("paste", (e) => {
+      const target = e.target;
+      if (target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.isContentEditable)) return;
+      const file = e.clipboardData && [...e.clipboardData.files].find((f) => /\.(csv|txt|tsv)$/i.test(f.name));
+      if (file) { e.preventDefault(); loadFile(file); return; }
+      const text = e.clipboardData && e.clipboardData.getData("text/plain");
+      if (text && /[\r\n]/.test(text.trim()) ) { e.preventDefault(); loadText(text); }
+    });
+
+    ["encoding", "delimiter"].forEach((id) => $(id).addEventListener("change", () => { state.overrides = {}; process(); }));
+    BASE_ORDER.forEach((key) => $("map-" + key).addEventListener("change", (e) => {
+      state.overrides = {};
+      BASE_ORDER.forEach((k) => { state.overrides[k] = Number($("map-" + k).value); });
+      state.overrides[key] = Number(e.target.value);
+      process();
+    }));
+    ["sort", "opt-skip"].forEach((id) => $(id).addEventListener("change", process));
+    $("opt-legacy").addEventListener("change", () => { if (state.result) renderResult(); });
+
+    $("download").addEventListener("click", () => {
+      if (!state.result) return;
+      const opts = readOptions();
+      const csv = toCSV(outputHeaders(state.mapping, opts.legacy), state.result.records, opts.bom);
+      const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = outputName();
+      document.body.append(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      setStatus("downloaded", [a.download], "ok");
+    });
+
+    $("copy").addEventListener("click", async () => {
+      if (!state.result) return;
+      const tsv = toTSV(outputHeaders(state.mapping, $("opt-legacy").checked), state.result.records);
+      let ok = false;
+      try {
+        await navigator.clipboard.writeText(tsv);
+        ok = true;
+      } catch (error) {
+        const area = document.createElement("textarea");
+        area.value = tsv;
+        area.style.position = "fixed";
+        area.style.opacity = "0";
+        document.body.append(area);
+        area.select();
+        try { ok = document.execCommand("copy"); } catch (e) { ok = false; }
+        area.remove();
+      }
+      const label = $("copy-label");
+      label.textContent = ok ? t().copied : t().copyFail;
+      setTimeout(() => { label.textContent = t().copy; }, 1800);
+    });
+
+    $("clear").addEventListener("click", clearAll);
+
+    $("language-toggle").addEventListener("click", () => {
+      language = language === "th" ? "zh" : "th";
+      try { localStorage.setItem("pcblab-language", language); } catch (error) { /* not remembered */ }
+      render();
+    });
+
+    setStatus("ready");
+    render();
+  </script>
+</body>
+</html>
