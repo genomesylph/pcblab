@@ -132,6 +132,13 @@
     tr.layer-copper td { background: #ead2c1; }
     tr.layer-pp td { background: #dceedd; }
     tr.layer-core td { background: #fff0ad; }
+    tr.layer-stack td { background: #fff0ad; }
+    tr.layer-stack .layer-name { white-space: normal; }
+    .stack-specs { display: grid; gap: 3px; }
+    .stack-part { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 4px; }
+    .stack-part span { min-width: 38px; padding: 1px 4px; border-radius: 4px; font-size: .7rem; font-weight: 700; text-align: center; }
+    .stack-pp span { background: #b9dcbb; color: #24502a; }
+    .stack-core span { background: #f1dc6a; color: #5c4a00; }
     .range { white-space: nowrap; font-variant-numeric: tabular-nums; }
     .spec-range { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
 
@@ -640,6 +647,7 @@
         importNotImage: "ไฟล์นี้ไม่ใช่ภาพ",
         tolerance: "± (mil)",
         ppMixedFoil: "⚠ ทองแดงสองฝั่ง {oz} oz ใช้เกณฑ์ต่างกัน ใช้เกณฑ์ที่เข้มกว่า",
+        stackSum: "PP + Core ติดกัน: Spec รวม {sum} ±{pct}%",
         confirmClear: "ล้างค่าทั้งหมดหรือไม่? ค่าที่กรอกไว้จะหายทั้งหมด",
         confirmImport: "นำเข้าภาพใหม่หรือไม่? ค่าที่วัดได้ที่กรอกไว้จะหายทั้งหมด",
         importNoColumns: "สร้างโครงสร้าง {n} ชั้นแล้ว แต่ไม่พบคอลัมน์ตัวเลขในภาพ (รูปแบบภาพนี้ยังไม่รองรับ) กรุณากรอกค่าเอง",
@@ -705,6 +713,7 @@
         importNotImage: "该文件不是图片",
         tolerance: "± (mil)",
         ppMixedFoil: "⚠ 两侧铜箔 {oz} oz 适用不同标准，已采用较严格的标准",
+        stackSum: "PP 与芯板相连：合并规格 {sum} ±{pct}%",
         confirmClear: "确定清除所有数据吗？已填写的数值将全部清除",
         confirmImport: "确定导入新图片吗？已填写的实测值将全部清除",
         importNoColumns: "已生成 {n} 层结构，但未在图片中找到数值列（暂不支持此图片格式），请手动填写数值",
@@ -1158,6 +1167,7 @@
 
     function layerTitle(type, name) {
       if (isCopperType(type)) return `${name} (mil)`;
+      if (type === "stack") return `${name.split(",").map((part) => t(part)).join(" + ")} (mil)`;
       return `${t(type)} (mil)`;
     }
 
@@ -1200,7 +1210,7 @@
         row.querySelector(".layer-name").textContent = layerTitle(type, name);
         const min = row.querySelector('[data-field="spec-min"]');
         const max = row.querySelector('[data-field="spec-max"]');
-        const spec = row.querySelector('[data-field="spec"]');
+        const specs = row.querySelectorAll('[data-field="spec"]');
         const foilLayerSpec = row.querySelector('[data-field="foil-spec"]');
         const actual = row.querySelector('[data-field="actual"]');
 
@@ -1212,10 +1222,13 @@
           max.placeholder = t("maxOptional");
           max.setAttribute("aria-label", `${name} ${t("maxOptional")}`);
         }
-        if (spec) {
+        specs.forEach((spec) => {
           spec.placeholder = t("enterSpec");
-          spec.setAttribute("aria-label", `${t(type)} ${t("enterSpec")}`);
-        }
+          spec.setAttribute("aria-label", `${t(spec.dataset.memberType || type)} ${t("enterSpec")}`);
+        });
+        row.querySelectorAll("[data-member-tag]").forEach((tag) => {
+          tag.textContent = t(tag.dataset.memberTag);
+        });
         const toleranceInput = row.querySelector('[data-field="tol"]');
         if (toleranceInput) {
           toleranceInput.placeholder = t("tolerance");
@@ -1281,6 +1294,9 @@
       }
       return percent(pp.nonImpedancePct);
     }
+
+    // PP and Core touching each other are measured together: their specs are added up and judged at ± this percent.
+    const STACK_TOLERANCE_PCT = 10;
 
     function formatNumber(value) {
       return Number.isFinite(value)
@@ -1402,7 +1418,29 @@
         ? importedLayers
         : makeLayerList(count);
 
-      layers.forEach((layer, index) => {
+      // PP and Core touching each other (no copper between) are judged as one layer: summed spec, ±STACK_TOLERANCE_PCT %.
+      const entries = [];
+      for (let index = 0; index < layers.length; index += 1) {
+        if (isCopperType(layers[index].type)) {
+          entries.push({ layer: layers[index], index });
+          continue;
+        }
+        let end = index;
+        while (end + 1 < layers.length && !isCopperType(layers[end + 1].type)) end += 1;
+        const run = layers.slice(index, end + 1);
+        const types = run.map((layer) => layer.type);
+        if (types.includes("pp") && types.includes("core")) {
+          entries.push({
+            layer: { type: "stack", name: types.join(","), memberIndices: run.map((layer, offset) => index + offset) },
+            index
+          });
+        } else {
+          run.forEach((layer, offset) => entries.push({ layer, index: index + offset }));
+        }
+        index = end;
+      }
+
+      entries.forEach(({ layer, index }) => {
         const row = document.createElement("tr");
         row.className = `layer-${isCopperType(layer.type) ? "copper" : layer.type}`;
         row.dataset.type = layer.type;
@@ -1448,6 +1486,25 @@
             specCell.append(createFoilSelect(layer.name));
           }
           specCell.className = "subtle";
+        } else if (layer.type === "stack") {
+          row.dataset.memberIndices = layer.memberIndices.join(",");
+          const parts = document.createElement("div");
+          parts.className = "stack-specs";
+          layer.memberIndices.forEach((memberIndex) => {
+            const memberType = layers[memberIndex].type;
+            const part = document.createElement("label");
+            part.className = `stack-part stack-${memberType}`;
+            const tag = document.createElement("span");
+            tag.dataset.memberTag = memberType;
+            tag.textContent = t(memberType);
+            const spec = createInput(`${t(memberType)} ${t("enterSpec")}`, {
+              placeholder: t("enterSpec"), "data-field": "spec",
+              "data-member-index": String(memberIndex), "data-member-type": memberType
+            });
+            part.append(tag, spec);
+            parts.append(part);
+          });
+          specCell.append(parts);
         } else {
           const spec = createInput(`${t(layer.type)} ${t("enterSpec")}`, {
             placeholder: t("enterSpec"), "data-field": "spec"
@@ -1551,6 +1608,16 @@
             : Number(row.querySelector('[data-field="foil-spec"]')?.value);
           const limits = foilLimits(selectedFoil);
           if (limits) [min, max] = limits;
+        } else if (type === "stack") {
+          const specs = [...row.querySelectorAll('[data-field="spec"]')]
+            .map((input) => (input.value.trim() === "" ? NaN : Number(input.value)));
+          if (specs.every(Number.isFinite)) {
+            const round = (value) => Math.round(value * 1e6) / 1e6;
+            const total = round(specs.reduce((sum, value) => sum + value, 0));
+            min = round(total * (1 - STACK_TOLERANCE_PCT / 100));
+            max = round(total * (1 + STACK_TOLERANCE_PCT / 100));
+            ppNotice = t("stackSum").replace("{sum}", formatNumber(total)).replace("{pct}", String(STACK_TOLERANCE_PCT));
+          }
         } else {
           const spec = readNumber(row, "spec");
           const explicitTolerance = readNumber(row, "tol");
@@ -2294,9 +2361,24 @@
         return (item.y0 + item.y1) / 2;
       };
       const copperRows = rows.filter((row) => isCopperType(row.dataset.type));
-      const specRows = rows.filter((row) => row.dataset.type !== "foil");
+      // Each spec reading goes to one box; a PP + Core row has one box per layer it joins.
+      const specRows = [];
+      const specCenters = [];
+      rows.forEach((row) => {
+        if (row.dataset.type === "foil") return;
+        if (row.dataset.type === "stack") {
+          row.querySelectorAll('[data-field="spec"]').forEach((input) => {
+            const item = importedLayers[Number(input.dataset.memberIndex)].item;
+            specRows.push(input);
+            specCenters.push((item.y0 + item.y1) / 2);
+          });
+          return;
+        }
+        specRows.push(row);
+        specCenters.push(centerOf(row));
+      });
       const ozValues = assignReadings(copperRows.map(centerOf), readings.oz);
-      const specValues = assignReadings(specRows.map(centerOf), readings.thickness);
+      const specValues = assignReadings(specCenters, readings.thickness);
       let flagged = 0;
 
       copperRows.forEach((row, index) => {
@@ -2325,7 +2407,11 @@
         const spec = reading && reading.value !== null ? decodeSpec(reading.value) : null;
         const uncertain = !spec || reading.flagged;
         let input;
-        if (row.dataset.type === "pp" || row.dataset.type === "core") {
+        if (row.tagName === "INPUT") {
+          // One layer of a PP + Core row: only its spec value counts; the joined row uses its own ±%.
+          input = row;
+          input.value = spec ? String(spec.value) : "";
+        } else if (row.dataset.type === "pp" || row.dataset.type === "core") {
           input = row.querySelector('[data-field="spec"]');
           input.value = spec ? String(spec.value) : "";
           if (spec && spec.tolerance !== null) {
