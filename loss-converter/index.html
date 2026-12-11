@@ -192,7 +192,7 @@
   <main>
     <header class="page-header">
       <div>
-        <h1>Loss Report Converter</h1>
+        <h1 data-i18n="title">Loss Report Converter</h1>
         <p class="page-sub" data-i18n="subtitle"></p>
       </div>
       <div class="header-actions">
@@ -302,7 +302,7 @@
       </div>
     </section>
 
-    <footer>PCB Lab · Loss Report Converter — <span data-i18n="privacy"></span></footer>
+    <footer>PCB Lab · <span data-i18n="title"></span> — <span data-i18n="privacy"></span></footer>
   </main>
 
   <script>
@@ -311,6 +311,7 @@
     // ---------- Text (Thai / Chinese) ----------
     const TEXT = {
       th: {
+        title: "Loss Report Converter",
         subtitle: "แปลงรายงาน LOSS แบบแนวกว้าง เป็นหนึ่งแถวต่อหนึ่งความถี่",
         clear: "ล้างไฟล์",
         button: "中文",
@@ -375,6 +376,7 @@
         }
       },
       zh: {
+        title: "LOSS 报告转换器",
         subtitle: "将宽格式 LOSS 报告转换为每个频点一行",
         clear: "清除文件",
         button: "ไทย",
@@ -902,6 +904,7 @@
     function applyStaticText() {
       const text = t();
       document.documentElement.lang = language === "zh" ? "zh-CN" : "th";
+      document.title = `${text.title} · PCB Lab`;
       document.querySelectorAll("[data-i18n]").forEach((el) => {
         const v = text[el.dataset.i18n];
         if (typeof v === "string") el.textContent = v;

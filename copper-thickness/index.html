@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Copper Weight · PCB Lab</title>
+  <title>Copper Thickness · PCB Lab</title>
   <style>
     :root {
       color-scheme: light;
@@ -143,7 +143,7 @@
 
     <div class="axes" id="axes"></div>
 
-    <footer>PCB Lab · Copper Weight — <span data-i18n="privacy"></span></footer>
+    <footer>PCB Lab · <span data-i18n="title"></span> — <span data-i18n="privacy"></span></footer>
   </main>
 
   <template id="axis-template">
@@ -176,7 +176,7 @@
     // ---------- Text (Thai / Chinese) ----------
     const TEXT = {
       th: {
-        title: "Copper Weight",
+        title: "Copper Thickness",
         subtitle: "คำนวณความหนาเส้นทองแดงจากน้ำหนัก แยกแกน X และแกน Y",
         button: "中文",
         copy: "คัดลอกผล",
@@ -211,7 +211,7 @@
         csvHead: ["แกน", "กว้าง (mm)", "ยาว (mm)", "จำนวนชิ้น", "น้ำหนักเฉลี่ย (g/ชิ้น)", "ความหนาเฉลี่ย (mm)", "ความหนาเฉลี่ย (mil)", "oz/ft²"]
       },
       zh: {
-        title: "Copper Weight",
+        title: "铜厚计算",
         subtitle: "称重法计算铜线厚度，X 轴与 Y 轴分开计算",
         button: "ไทย",
         copy: "复制结果",
@@ -441,6 +441,7 @@
     function applyText() {
       const text = t();
       document.documentElement.lang = language === "zh" ? "zh-CN" : "th";
+      document.title = `${text.title} · PCB Lab`;
       document.querySelectorAll("[data-i18n]").forEach((el) => {
         const v = text[el.dataset.i18n];
         if (typeof v === "string") el.textContent = v;
