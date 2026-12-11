@@ -1,0 +1,437 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Loss Test Calculator · PCB Lab</title>
+  <style>
+    :root {
+      color-scheme: light;
+      font-family: "Segoe UI", Tahoma, sans-serif;
+      color: #172b4d;
+      background: #fff;
+      --blue: #1769aa;
+      --blue-dark: #124b7a;
+      --navy: #1e3a6e;
+      --blue-border: #b8cfe3;
+      --blue-soft: #eaf3fa;
+      --muted: #687386;
+      --ok: #166534;
+      --ok-soft: #dcfce7;
+      font-synthesis: none;
+    }
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    body { margin: 0; padding: 10px 12px 18px; }
+    main { width: min(1100px, 100%); margin: 0 auto; }
+
+    h1 { margin: 0; color: var(--blue-dark); font-size: clamp(1.3rem, 2.5vw, 1.65rem); }
+    .page-sub { margin: 2px 0 0; color: var(--muted); font-size: .82rem; }
+    .page-header { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 8px; }
+    .header-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      min-height: 32px; padding: 5px 10px;
+      border: 1px solid var(--blue-border); border-radius: 3px;
+      background: #fff; color: var(--blue-dark);
+      font: inherit; font-size: .82rem; text-decoration: none; cursor: pointer; white-space: nowrap;
+    }
+    .btn:hover { background: var(--blue-soft); }
+    .btn.small { min-height: 28px; padding: 3px 8px; font-size: .76rem; }
+
+    .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 12px; align-items: start; }
+    .panel { padding: 10px 12px 12px; border: 1px solid var(--blue-border); border-top: 3px solid var(--blue); border-radius: 3px; background: #fff; }
+    .panel-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 4px; }
+    h2 { display: flex; align-items: center; gap: 8px; margin: 0; color: var(--blue-dark); font-size: 1rem; }
+    .step { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--blue); color: #fff; font-size: .8rem; font-weight: 700; flex: 0 0 auto; }
+    .desc { margin: 0 0 8px; color: var(--muted); font-size: .78rem; line-height: 1.45; }
+
+    .fields { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .fields .full { grid-column: 1 / -1; }
+    .field { display: flex; flex-direction: column; gap: 3px; font-size: .76rem; font-weight: 650; color: #34516a; }
+    .unit-wrap { display: flex; align-items: center; border: 1px solid var(--blue-border); border-radius: 3px; background: #fff; }
+    .unit-wrap:focus-within { outline: 3px solid #2563eb30; border-color: var(--blue); }
+    .unit-wrap.bad { border: 2px solid #f59e0b; background: #fff7e6; }
+    .field input { width: 100%; min-width: 0; padding: 7px 8px; border: 0; background: transparent; font: inherit; font-size: .95rem; font-weight: 500; color: #172b4d; font-variant-numeric: tabular-nums; outline: none; }
+    .unit { padding: 0 8px; color: var(--muted); font-weight: 500; font-size: .8rem; white-space: nowrap; }
+    .hint { font-weight: 500; color: var(--muted); font-size: .7rem; }
+
+    .out { margin-top: 10px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+    .out.two { grid-template-columns: 1fr 1fr; }
+    .stat { padding: 8px 10px; border: 1px solid #dce8f7; border-radius: 4px; background: #f8fbfe; min-width: 0; }
+    .stat.key { background: #ecfdf3; border-color: #a7e3bf; }
+    .stat-label { color: var(--muted); font-size: .72rem; }
+    .stat-value { color: var(--blue-dark); font-size: 1.2rem; font-weight: 700; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+    .stat.key .stat-value { color: var(--ok); }
+    .stat-value small { font-size: .72rem; font-weight: 600; color: var(--muted); }
+    .empty-note { margin-top: 10px; color: var(--muted); font-size: .8rem; }
+    .warn-note { margin-top: 8px; padding: 6px 8px; background: #fff7e6; border: 1px solid #f5d9a6; border-radius: 4px; color: #8a4b08; font-size: .76rem; }
+
+    .bar { margin-top: 10px; }
+    .bar svg { display: block; width: 100%; max-width: 380px; height: auto; margin: 0 auto; }
+    .bar text { font: 600 11px "Segoe UI", Tahoma, sans-serif; fill: #34516a; font-variant-numeric: tabular-nums; }
+    .bar .k { fill: var(--ok); }
+
+    .copy-row { display: flex; justify-content: flex-end; margin-top: 8px; }
+    #p3 { grid-column: 1 / -1; }
+    #ranges { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 440px), 1fr)); gap: 8px; }
+    .range { margin-bottom: 0 !important; }
+    .range-actions { margin-top: 8px; }
+    .range { padding: 8px 10px 10px; margin-bottom: 8px; border: 1px solid #dce8f7; border-left: 3px solid var(--blue); border-radius: 4px; background: #fbfdff; }
+    .range-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; color: var(--blue-dark); font-size: .84rem; font-weight: 700; }
+    .range .del { min-height: 26px; padding: 2px 8px; color: var(--muted); }
+    .range .del:hover { color: #991b1b; background: #fef2f2; border-color: #f5b5b5; }
+    .range .fields { grid-template-columns: repeat(4, 1fr); }
+    .range .out { margin-top: 8px; }
+    .range .bar { margin-top: 6px; }
+    .range-actions { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+    @media (max-width: 760px) { .range .fields { grid-template-columns: 1fr 1fr; } }
+    footer { margin-top: 14px; color: var(--muted); font-size: .74rem; text-align: center; }
+
+    @media (max-width: 600px) {
+      body { padding: 8px 6px 14px; }
+      .panel { padding: 8px; }
+      .stat-value { font-size: 1.05rem; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header class="page-header">
+      <div>
+        <h1 data-i18n="title"></h1>
+        <p class="page-sub" data-i18n="subtitle"></p>
+      </div>
+      <div class="header-actions">
+        <a class="btn" href="../">← PCB Lab</a>
+        <button id="reset" class="btn" type="button" data-i18n="reset"></button>
+        <button id="language-toggle" class="btn" type="button" aria-label="切换语言 / เปลี่ยนภาษา">中文</button>
+      </div>
+    </header>
+
+    <div class="cards">
+      <!-- 1. nominal + tolerance → min / max -->
+      <section class="panel" id="p1">
+        <div class="panel-head"><h2><span class="step">1</span><span data-i18n="t1"></span></h2></div>
+        <p class="desc" data-i18n="d1"></p>
+        <div class="fields">
+          <label class="field full"><span data-i18n="nominal"></span><span class="unit-wrap"><input id="z" inputmode="decimal" autocomplete="off" placeholder="50"><span class="unit">Ω</span></span></label>
+          <label class="field"><span data-i18n="tolPlus"></span><span class="unit-wrap"><input id="tp" inputmode="decimal" autocomplete="off"><span class="unit">%</span></span><span class="hint" data-i18n="std10"></span></label>
+          <label class="field"><span data-i18n="tolMinus"></span><span class="unit-wrap"><input id="tm" inputmode="decimal" autocomplete="off"><span class="unit">%</span></span><span class="hint" data-i18n="std10"></span></label>
+        </div>
+        <div id="r1"></div>
+      </section>
+
+      <!-- 2. min / max → nominal ± % -->
+      <section class="panel" id="p2">
+        <div class="panel-head"><h2><span class="step">2</span><span data-i18n="t2"></span></h2></div>
+        <p class="desc" data-i18n="d2"></p>
+        <div class="fields">
+          <label class="field"><span>Min</span><span class="unit-wrap"><input id="mn" inputmode="decimal" autocomplete="off" placeholder="45"><span class="unit">Ω</span></span></label>
+          <label class="field"><span>Max</span><span class="unit-wrap"><input id="mx" inputmode="decimal" autocomplete="off" placeholder="55"><span class="unit">Ω</span></span></label>
+        </div>
+        <div id="r2"></div>
+      </section>
+
+      <!-- 3. test range: start..end at start%..end% -->
+      <section class="panel" id="p3">
+        <div class="panel-head"><h2><span class="step">3</span><span data-i18n="t3"></span></h2></div>
+        <p class="desc" data-i18n="d3"></p>
+        <div id="ranges"></div>
+        <div class="range-actions">
+          <button id="add-range" class="btn" type="button" data-i18n="addRange"></button>
+          <button id="copy-ranges" class="btn small" type="button" data-i18n="copyAll"></button>
+        </div>
+      </section>
+    </div>
+
+    <footer>PCB Lab · <span data-i18n="title"></span> — <span data-i18n="privacy"></span></footer>
+  </main>
+
+  <script>
+    "use strict";
+
+    const TEXT = {
+      th: {
+        title: "Loss Test Calculator",
+        subtitle: "คำนวณสเปก Impedance และช่วงระยะทดสอบ LOSS",
+        button: "中文",
+        reset: "ค่าเริ่มต้น",
+        confirmReset: "ล้างค่าที่กรอกทั้งหมดและกลับไปใช้ค่ามาตรฐานใช่ไหม?",
+        privacy: "คำนวณในเบราว์เซอร์นี้เท่านั้น ไม่ส่งข้อมูลออกไป",
+        t1: "ค่ามาตรฐาน → Min / Max",
+        d1: "กรอกค่า Impedance มาตรฐานและ % คลาดเคลื่อน เพื่อหาค่า Min และ Max",
+        nominal: "Impedance มาตรฐาน",
+        tolPlus: "คลาดเคลื่อน +",
+        tolMinus: "คลาดเคลื่อน −",
+        std10: "มาตรฐาน 10%",
+        t2: "Min / Max → ค่ามาตรฐาน",
+        d2: "กรอกค่า Min และ Max เพื่อหาค่ามาตรฐาน (ตรงกลาง) และ ± กี่ %",
+        center: "ค่ามาตรฐาน (กลาง)",
+        tol: "คลาดเคลื่อน",
+        span: "ช่วงกว้าง",
+        t3: "ช่วงระยะทดสอบ",
+        d3: "กรอกค่าเริ่มต้น–สิ้นสุด และ % ช่วงที่ต้องการ เพื่อหาจุดเริ่มและจุดจบของช่วงทดสอบ",
+        from: "ค่าเริ่มต้น",
+        to: "ค่าสิ้นสุด",
+        pFrom: "% เริ่มต้น",
+        pTo: "% สิ้นสุด",
+        std30: "มาตรฐาน 30%",
+        std70: "มาตรฐาน 70%",
+        startPt: "จุดเริ่ม",
+        endPt: "จุดจบ",
+        length: "ความยาวช่วง",
+        need1: "กรอก Impedance มาตรฐาน",
+        need2: "กรอกค่า Min และ Max",
+        need3: "กรอกค่าเริ่มต้นและค่าสิ้นสุด",
+        swapped: "Min มากกว่า Max — คำนวณโดยสลับให้แล้ว",
+        pctOrder: "% เริ่มต้นมากกว่า % สิ้นสุด — คำนวณตามที่กรอก",
+        copy: "คัดลอก",
+        copied: "คัดลอกแล้ว ✓",
+        addRange: "+ เพิ่มช่วง",
+        rangeN: (n) => `ช่วงที่ ${n}`,
+        remove: "ลบ",
+        copyAll: "คัดลอกทุกช่วง",
+        rangeHead: ["ช่วง", "ค่าเริ่มต้น", "ค่าสิ้นสุด", "% เริ่ม", "% สิ้นสุด", "จุดเริ่ม", "จุดจบ"]
+      },
+      zh: {
+        title: "LOSS 测试计算器",
+        subtitle: "计算阻抗规格与 LOSS 测试区间",
+        button: "ไทย",
+        reset: "恢复默认",
+        confirmReset: "确定清除所有输入并恢复默认值吗？",
+        privacy: "仅在本浏览器中计算，不会上传数据",
+        t1: "标准值 → Min / Max",
+        d1: "输入标准阻抗和公差百分比，计算 Min 与 Max",
+        nominal: "标准阻抗",
+        tolPlus: "公差 +",
+        tolMinus: "公差 −",
+        std10: "默认 10%",
+        t2: "Min / Max → 标准值",
+        d2: "输入 Min 和 Max，计算标准值（中心值）及 ± 百分比",
+        center: "标准值（中心）",
+        tol: "公差",
+        span: "范围宽度",
+        t3: "测试区间",
+        d3: "输入起始值、结束值及区间百分比，计算测试区间的起点和终点",
+        from: "起始值",
+        to: "结束值",
+        pFrom: "起始 %",
+        pTo: "结束 %",
+        std30: "默认 30%",
+        std70: "默认 70%",
+        startPt: "起点",
+        endPt: "终点",
+        length: "区间长度",
+        need1: "请输入标准阻抗",
+        need2: "请输入 Min 和 Max",
+        need3: "请输入起始值和结束值",
+        swapped: "Min 大于 Max — 已自动对调计算",
+        pctOrder: "起始 % 大于结束 % — 按输入计算",
+        copy: "复制",
+        copied: "已复制 ✓",
+        addRange: "+ 添加区间",
+        rangeN: (n) => `区间 ${n}`,
+        remove: "删除",
+        copyAll: "复制全部区间",
+        rangeHead: ["区间", "起始值", "结束值", "起始 %", "结束 %", "起点", "终点"]
+      }
+    };
+    const DEFAULTS = { tp: "10", tm: "10", pa: "30", pb: "70" };
+
+    let language = "th";
+    try { if (localStorage.getItem("pcblab-language") === "zh") language = "zh"; } catch (error) { /* storage unavailable */ }
+    const t = () => TEXT[language];
+    const $ = (id) => document.getElementById(id);
+    const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+    // "1,5" or "1.5" → 1.5; empty → NaN
+    function num(id) {
+      const s = $(id).value.trim().replace(",", ".");
+      return /^[+-]?(\d+\.?\d*|\.\d+)(e[+-]?\d+)?$/i.test(s) ? Number(s) : NaN;
+    }
+    // up to `d` decimals, trailing zeros removed (1.6000 → 1.6)
+    function fmt(v, d = 4) {
+      if (!Number.isFinite(v)) return "–";
+      const r = Math.round(v * 10 ** d) / 10 ** d;
+      return (Object.is(r, -0) ? 0 : r).toLocaleString("en-US", { maximumFractionDigits: d, useGrouping: false });
+    }
+    function markBad(id, bad) { $(id).closest(".unit-wrap").classList.toggle("bad", bad); }
+    const stat = (label, value, unit = "", key = false) =>
+      `<div class="stat${key ? " key" : ""}"><div class="stat-label">${esc(label)}</div><div class="stat-value">${value}${unit ? ` <small>${unit}</small>` : ""}</div></div>`;
+    const copyBtn = (text) => `<div class="copy-row"><button class="btn small copy" type="button" data-copy="${esc(text)}">${esc(t().copy)}</button></div>`;
+
+    // number line: min ··· nominal ··· max
+    function specBar(min, nom, max) {
+      const W = 320, x0 = 24, x1 = W - 24, lo = Math.min(min, nom), hi = Math.max(max, nom);
+      const sx = (v) => hi === lo ? (x0 + x1) / 2 : x0 + (v - lo) / (hi - lo) * (x1 - x0);
+      const tick = (v, cls) => `<line x1="${sx(v)}" y1="18" x2="${sx(v)}" y2="34" stroke="${cls ? "#166534" : "#124b7a"}" stroke-width="2"/>
+        <text x="${sx(v)}" y="48" text-anchor="middle" class="${cls}">${fmt(v, 2)}</text>`;
+      return `<div class="bar"><svg viewBox="0 0 ${W} 54" aria-hidden="true">
+        <rect x="${sx(min)}" y="22" width="${Math.max(0, sx(max) - sx(min))}" height="8" rx="4" fill="#cfe3f3"/>
+        ${tick(min, "")}${tick(nom, "k")}${tick(max, "")}
+        <text x="${sx(min)}" y="12" text-anchor="middle">Min</text><text x="${sx(nom)}" y="12" text-anchor="middle" class="k">Nom</text><text x="${sx(max)}" y="12" text-anchor="middle">Max</text>
+      </svg></div>`;
+    }
+    // 0–100 % of the range with the chosen slice highlighted
+    function rangeBar(a, b, pa, pb, s, e) {
+      const W = 320, x0 = 24, x1 = W - 24, X = (p) => x0 + Math.max(0, Math.min(100, p)) / 100 * (x1 - x0);
+      const lo = Math.min(pa, pb), hi = Math.max(pa, pb);
+      return `<div class="bar"><svg viewBox="0 0 ${W} 60" aria-hidden="true">
+        <rect x="${x0}" y="24" width="${x1 - x0}" height="8" rx="4" fill="#e3ecf5"/>
+        <rect x="${X(lo)}" y="21" width="${Math.max(2, X(hi) - X(lo))}" height="14" rx="3" fill="#4ade80" opacity=".55" stroke="#166534"/>
+        <text x="${x0}" y="14" text-anchor="middle">0%</text><text x="${x1}" y="14" text-anchor="middle">100%</text>
+        <text x="${X(lo)}" y="14" text-anchor="middle" class="k">${fmt(lo, 2)}%</text><text x="${X(hi)}" y="14" text-anchor="middle" class="k">${fmt(hi, 2)}%</text>
+        <text x="${x0}" y="50" text-anchor="middle">${fmt(a)}</text><text x="${x1}" y="50" text-anchor="middle">${fmt(b)}</text>
+        <text x="${X(pa)}" y="50" text-anchor="middle" class="k">${fmt(s)}</text><text x="${X(pb)}" y="50" text-anchor="middle" class="k">${fmt(e)}</text>
+      </svg></div>`;
+    }
+
+    function calc1() {
+      const z = num("z"), tp = num("tp"), tm = num("tm"), x = t();
+      markBad("z", $("z").value.trim() !== "" && !Number.isFinite(z));
+      markBad("tp", !Number.isFinite(tp)); markBad("tm", !Number.isFinite(tm));
+      if (!Number.isFinite(z) || !Number.isFinite(tp) || !Number.isFinite(tm)) { $("r1").innerHTML = `<p class="empty-note">${esc(x.need1)}</p>`; return; }
+      const min = z * (1 - tm / 100), max = z * (1 + tp / 100);
+      $("r1").innerHTML = `<div class="out">${stat("Min", fmt(min), "Ω")}${stat(x.nominal, fmt(z), "Ω", true)}${stat("Max", fmt(max), "Ω")}</div>
+        ${specBar(min, z, max)}${copyBtn(`${fmt(z)} Ω +${fmt(tp)}% / -${fmt(tm)}%\tMin ${fmt(min)}\tMax ${fmt(max)}`)}`;
+    }
+
+    function calc2() {
+      let mn = num("mn"), mx = num("mx"); const x = t();
+      markBad("mn", $("mn").value.trim() !== "" && !Number.isFinite(mn));
+      markBad("mx", $("mx").value.trim() !== "" && !Number.isFinite(mx));
+      if (!Number.isFinite(mn) || !Number.isFinite(mx)) { $("r2").innerHTML = `<p class="empty-note">${esc(x.need2)}</p>`; return; }
+      const swapped = mn > mx; if (swapped) [mn, mx] = [mx, mn];
+      const c = (mn + mx) / 2, half = (mx - mn) / 2, pct = c !== 0 ? half / Math.abs(c) * 100 : NaN;
+      $("r2").innerHTML = `<div class="out two">${stat(x.center, fmt(c), "Ω", true)}${stat(x.tol, `± ${fmt(pct, 2)}`, "%")}</div>
+        <div class="out two" style="margin-top:6px">${stat("± Ω", fmt(half), "Ω")}${stat(x.span, fmt(mx - mn), "Ω")}</div>
+        ${swapped ? `<div class="warn-note">${esc(x.swapped)}</div>` : ""}
+        ${specBar(mn, c, mx)}${copyBtn(`${fmt(c)} Ω ±${fmt(pct, 2)}%\tMin ${fmt(mn)}\tMax ${fmt(mx)}`)}`;
+    }
+
+    // ---- 3: several test ranges ----
+    const newRange = () => ({ a: "", b: "", pa: DEFAULTS.pa, pb: DEFAULTS.pb });
+    let ranges = [newRange()];
+    const nv = (v) => { const s = String(v).trim().replace(",", "."); return /^[+-]?(\d+\.?\d*|\.\d+)(e[+-]?\d+)?$/i.test(s) ? Number(s) : NaN; };
+    const rangeCalc = (r) => {
+      const a = nv(r.a), b = nv(r.b), pa = nv(r.pa), pb = nv(r.pb);
+      if (![a, b, pa, pb].every(Number.isFinite)) return null;
+      const at = (p) => a + (b - a) * p / 100;
+      return { a, b, pa, pb, s: at(pa), e: at(pb) };
+    };
+
+    function renderRanges(focusIdx) {
+      const host = $("ranges"), x = t();
+      host.replaceChildren();
+      ranges.forEach((r, i) => {
+        const el = document.createElement("div");
+        el.className = "range";
+        el.innerHTML = `<div class="range-head"><span>${esc(x.rangeN(i + 1))}</span>${ranges.length > 1 ? `<button class="btn del" type="button">✕ ${esc(x.remove)}</button>` : ""}</div>
+          <div class="fields">
+            <label class="field"><span>${esc(x.from)}</span><span class="unit-wrap"><input data-k="a" inputmode="decimal" autocomplete="off" placeholder="1"></span></label>
+            <label class="field"><span>${esc(x.to)}</span><span class="unit-wrap"><input data-k="b" inputmode="decimal" autocomplete="off" placeholder="3"></span></label>
+            <label class="field"><span>${esc(x.pFrom)}</span><span class="unit-wrap"><input data-k="pa" inputmode="decimal" autocomplete="off"><span class="unit">%</span></span><span class="hint">${esc(x.std30)}</span></label>
+            <label class="field"><span>${esc(x.pTo)}</span><span class="unit-wrap"><input data-k="pb" inputmode="decimal" autocomplete="off"><span class="unit">%</span></span><span class="hint">${esc(x.std70)}</span></label>
+          </div>
+          <div class="res"></div>`;
+        el.querySelectorAll("input").forEach((inp) => {
+          inp.value = r[inp.dataset.k];
+          inp.addEventListener("input", () => { r[inp.dataset.k] = inp.value; updateRange(el, r); });
+        });
+        const del = el.querySelector(".del");
+        if (del) del.addEventListener("click", () => { ranges.splice(i, 1); renderRanges(); });
+        host.append(el);
+        updateRange(el, r);
+      });
+      if (focusIdx !== undefined) { const inp = host.children[focusIdx].querySelector("input"); inp.focus(); }
+    }
+
+    function updateRange(el, r) {
+      const x = t();
+      el.querySelectorAll("input").forEach((inp) => {
+        const v = r[inp.dataset.k], empty = String(v).trim() === "";
+        inp.closest(".unit-wrap").classList.toggle("bad", (inp.dataset.k.startsWith("p") && empty) || (!empty && !Number.isFinite(nv(v))));
+      });
+      const c = rangeCalc(r), box = el.querySelector(".res");
+      if (!c) { box.innerHTML = `<p class="empty-note">${esc(x.need3)}</p>`; return; }
+      box.innerHTML = `<div class="out">${stat(x.startPt, fmt(c.s), "", true)}${stat(x.endPt, fmt(c.e), "", true)}${stat(x.length, fmt(Math.abs(c.e - c.s)))}</div>
+        ${c.pa > c.pb ? `<div class="warn-note">${esc(x.pctOrder)}</div>` : ""}
+        ${rangeBar(c.a, c.b, c.pa, c.pb, c.s, c.e)}`;
+    }
+
+    const calc3 = () => renderRanges();
+
+    $("add-range").addEventListener("click", () => { ranges.push(newRange()); renderRanges(ranges.length - 1); });
+    $("copy-ranges").addEventListener("click", async () => {
+      const x = t(), lines = [x.rangeHead.join("\t")];
+      ranges.forEach((r, i) => { const c = rangeCalc(r); lines.push([i + 1, r.a, r.b, r.pa, r.pb, c ? fmt(c.s) : "", c ? fmt(c.e) : ""].join("\t")); });
+      const b = $("copy-ranges"), text = lines.join("\n");
+      let ok = false;
+      try { await navigator.clipboard.writeText(text); ok = true; } catch (error) {
+        const area = document.createElement("textarea"); area.value = text; area.style.position = "fixed"; area.style.opacity = "0";
+        document.body.append(area); area.select(); try { ok = document.execCommand("copy"); } catch (err) { ok = false; } area.remove();
+      }
+      if (ok) { b.textContent = x.copied; setTimeout(() => { b.textContent = t().copyAll; }, 1500); }
+    });
+
+    const all = () => { calc1(); calc2(); calc3(); };
+
+    function applyText() {
+      const x = t();
+      document.documentElement.lang = language === "zh" ? "zh-CN" : "th";
+      document.title = `${x.title} · PCB Lab`;
+      document.querySelectorAll("[data-i18n]").forEach((el) => { const v = x[el.dataset.i18n]; if (typeof v === "string") el.textContent = v; });
+      $("language-toggle").textContent = x.button;
+      all();
+    }
+
+    function setDefaults() {
+      ["z", "mn", "mx"].forEach((id) => { $(id).value = ""; });
+      $("tp").value = DEFAULTS.tp; $("tm").value = DEFAULTS.tm;
+      ranges = [newRange()];
+    }
+
+    ["z", "tp", "tm"].forEach((id) => $(id).addEventListener("input", calc1));
+    ["mn", "mx"].forEach((id) => $(id).addEventListener("input", calc2));
+
+    // Enter jumps to the next box in the same card
+    document.querySelectorAll(".panel").forEach((panel) => panel.addEventListener("keydown", (e) => {
+      if (e.key !== "Enter" || e.target.tagName !== "INPUT") return;
+      e.preventDefault();
+      const inputs = [...panel.querySelectorAll("input")], nx = inputs[inputs.indexOf(e.target) + 1];
+      if (nx) { nx.focus(); nx.select(); } else e.target.blur();
+    }));
+
+    document.addEventListener("click", async (e) => {
+      const b = e.target.closest(".copy");
+      if (!b) return;
+      let ok = false;
+      try { await navigator.clipboard.writeText(b.dataset.copy); ok = true; } catch (error) {
+        const area = document.createElement("textarea");
+        area.value = b.dataset.copy; area.style.position = "fixed"; area.style.opacity = "0";
+        document.body.append(area); area.select();
+        try { ok = document.execCommand("copy"); } catch (err) { ok = false; }
+        area.remove();
+      }
+      if (ok) { b.textContent = t().copied; setTimeout(() => { b.textContent = t().copy; }, 1500); }
+    });
+
+    $("reset").addEventListener("click", () => {
+      const filled = ["z", "mn", "mx"].some((id) => $(id).value.trim() !== "") || $("tp").value.trim() !== DEFAULTS.tp || $("tm").value.trim() !== DEFAULTS.tm
+        || ranges.length > 1 || ranges.some((r) => r.a !== "" || r.b !== "" || r.pa !== DEFAULTS.pa || r.pb !== DEFAULTS.pb);
+      if (filled && !window.confirm(t().confirmReset)) return;
+      setDefaults(); all();
+    });
+
+    $("language-toggle").addEventListener("click", () => {
+      language = language === "th" ? "zh" : "th";
+      try { localStorage.setItem("pcblab-language", language); } catch (error) { /* not remembered */ }
+      applyText();
+    });
+
+    setDefaults();
+    applyText();
+  </script>
+</body>
+</html>
