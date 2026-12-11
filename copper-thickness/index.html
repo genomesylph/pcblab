@@ -253,11 +253,11 @@
     const $ = (id) => document.getElementById(id);
 
     // ---------- Model ----------
-    const STD = { width: 13, length: 129.5 };
+    const STD = { width: 13, length: 129.5, pcs: 5 };
     const UM_PER_MIL = 25.4;
     const G_PER_OZ = 28.349523125;
     const MM2_PER_FT2 = 92903.04;
-    const axes = ["X", "Y"].map((name) => ({ name, width: STD.width, length: STD.length, rows: [{ w: "", n: "1" }] }));
+    const axes = ["X", "Y"].map((name) => ({ name, width: STD.width, length: STD.length, rows: [{ w: "", n: String(STD.pcs) }] }));
 
     const num = (v) => {
       if (typeof v === "number") return v;
@@ -273,7 +273,7 @@
       const okDims = a.width > 0 && a.length > 0;
       let sumW = 0, sumN = 0;
       a.rows.forEach((r) => {
-        const w = num(r.w), n = r.n === "" ? 1 : num(r.n);
+        const w = num(r.w), n = r.n === "" ? STD.pcs : num(r.n);
         if (w > 0 && n > 0 && Number.isFinite(w) && Number.isFinite(n)) { sumW += w; sumN += n; }
       });
       if (!okDims || !sumN || !(density() > 0)) return { okDims, count: sumN };
@@ -366,7 +366,7 @@
           a.width = STD.width; a.length = STD.length;
           q(".in-width").value = a.width; q(".in-length").value = a.length; update(p);
         });
-        q(".add-row").addEventListener("click", () => { a.rows.push({ w: "", n: "1" }); renderRows(p); focusCell(p, a.rows.length - 1, "w"); });
+        q(".add-row").addEventListener("click", () => { a.rows.push({ w: "", n: String(STD.pcs) }); renderRows(p); focusCell(p, a.rows.length - 1, "w"); });
         renderRows(p);
       });
       applyText();
@@ -391,14 +391,14 @@
           if (e.key !== "Enter") return;
           e.preventDefault();
           if (inp === w) { n.focus(); n.select(); return; }
-          if (i === p.a.rows.length - 1) p.a.rows.push({ w: "", n: "1" });
+          if (i === p.a.rows.length - 1) p.a.rows.push({ w: "", n: String(STD.pcs) });
           renderRows(p); focusCell(p, i + 1, "w");
         }));
         tr.querySelector(".del").title = t().remove;
         tr.querySelector(".del").setAttribute("aria-label", t().remove);
         tr.querySelector(".del").addEventListener("click", () => {
           p.a.rows.splice(i, 1);
-          if (!p.a.rows.length) p.a.rows.push({ w: "", n: "1" });
+          if (!p.a.rows.length) p.a.rows.push({ w: "", n: String(STD.pcs) });
           renderRows(p);
         });
         tb.append(tr);
@@ -419,7 +419,7 @@
       // per-row thickness and input checks
       [...p.q(".rows").children].forEach((tr, i) => {
         const r = a.rows[i];
-        const w = num(r.w), n = r.n === "" ? 1 : num(r.n);
+        const w = num(r.w), n = r.n === "" ? STD.pcs : num(r.n);
         tr.querySelector(".w").classList.toggle("bad", r.w !== "" && !(w > 0));
         tr.querySelector(".n").classList.toggle("bad", !(n > 0));
         const each = w > 0 && n > 0 ? w / n : NaN;
@@ -471,7 +471,7 @@
 
     $("clear-all").addEventListener("click", () => {
       if (!window.confirm(t().confirmClearAll)) return;
-      axes.forEach((a) => { a.rows = [{ w: "", n: "1" }]; });
+      axes.forEach((a) => { a.rows = [{ w: "", n: String(STD.pcs) }]; });
       panels.forEach((p) => renderRows(p));
     });
 
