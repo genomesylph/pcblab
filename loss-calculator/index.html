@@ -84,6 +84,25 @@
     .tdr .ax { font-size: 12px; fill: #64748b; font-weight: 600; }
 
     .copy-row { display: flex; justify-content: flex-end; margin-top: 8px; }
+    .picker { display: grid; gap: 10px; max-width: 720px; margin: 10px auto 0; }
+    .pick-q { margin: 4px 2px; color: var(--blue-dark); font-weight: 700; font-size: 1.05rem; }
+    .pick { display: flex; align-items: center; gap: 14px; width: 100%; padding: 16px; text-align: left; cursor: pointer;
+      border: 1px solid var(--blue-border); border-left: 4px solid var(--blue); border-radius: 6px; background: #fff; font: inherit; color: inherit;
+      transition: box-shadow .15s, transform .15s; }
+    .pick:hover, .pick:focus-visible { box-shadow: 0 8px 20px rgba(18, 75, 122, .14); transform: translateY(-1px); outline: none; }
+    .pick .step { width: 32px; height: 32px; font-size: .95rem; }
+    .pick b { display: block; color: var(--blue-dark); font-size: 1rem; }
+    .pick small { display: block; margin-top: 2px; color: var(--muted); font-size: .8rem; line-height: 1.4; }
+    .pick > span:nth-child(2) { flex: 1; }
+    .pick .go { color: var(--blue); font-size: 1.6rem; line-height: 1; }
+    .tabs { display: flex; gap: 4px; padding: 4px; margin: 2px 0 10px; background: var(--blue-soft); border: 1px solid var(--blue-border); border-radius: 6px; overflow-x: auto; }
+    .tabs button { flex: 1 1 0; min-width: 0; display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 38px; padding: 4px 10px;
+      border: 0; border-radius: 4px; background: transparent; color: var(--blue-dark); font: inherit; font-size: .84rem; font-weight: 600; cursor: pointer; white-space: nowrap; }
+    .tabs button .step { width: 20px; height: 20px; font-size: .72rem; background: #8fb3d3; }
+    .tabs button[aria-selected=true] { background: #fff; box-shadow: 0 1px 3px rgba(18, 75, 122, .18); }
+    .tabs button[aria-selected=true] .step { background: var(--blue); }
+    .cards .panel[hidden] { display: none !important; }
+    .cards { grid-template-columns: 1fr !important; max-width: 900px; margin: 0 auto; }
     #p3 { grid-column: 1 / -1; }
     #ranges { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 440px), 1fr)); gap: 8px; }
     .range { margin-bottom: 0 !important; }
@@ -120,7 +139,18 @@
       </div>
     </header>
 
-    <div class="cards">
+    <nav class="picker" id="picker">
+      <p class="pick-q" data-i18n="pickQ"></p>
+      <button class="pick" data-go="1" type="button"><span class="step">1</span><span><b data-i18n="t1"></b><small data-i18n="d1"></small></span><span class="go">›</span></button>
+      <button class="pick" data-go="2" type="button"><span class="step">2</span><span><b data-i18n="t2"></b><small data-i18n="d2"></small></span><span class="go">›</span></button>
+      <button class="pick" data-go="3" type="button"><span class="step">3</span><span><b data-i18n="t3"></b><small data-i18n="d3"></small></span><span class="go">›</span></button>
+    </nav>
+    <div class="tabs" id="tabs" role="tablist" hidden>
+      <button type="button" data-go="1" role="tab"><span class="step">1</span><span data-i18n="s1"></span></button>
+      <button type="button" data-go="2" role="tab"><span class="step">2</span><span data-i18n="s2"></span></button>
+      <button type="button" data-go="3" role="tab"><span class="step">3</span><span data-i18n="s3"></span></button>
+    </div>
+    <div class="cards" id="cards" hidden>
       <!-- 1. nominal + tolerance → min / max -->
       <section class="panel" id="p1">
         <div class="panel-head"><h2><span class="step">1</span><span data-i18n="t1"></span></h2></div>
@@ -166,6 +196,8 @@
       th: {
         title: "Loss Test Calculator",
         subtitle: "คำนวณสเปก Impedance และช่วงระยะทดสอบ LOSS",
+        pickQ: "ต้องการคำนวณอะไร?",
+        s1: "หา Min/Max", s2: "หาค่ากลาง", s3: "ช่วงทดสอบ",
         button: "中文",
         reset: "ค่าเริ่มต้น",
         confirmReset: "ล้างค่าที่กรอกทั้งหมดและกลับไปใช้ค่ามาตรฐานใช่ไหม?",
@@ -210,6 +242,8 @@
       zh: {
         title: "LOSS 测试计算器",
         subtitle: "计算阻抗规格与 LOSS 测试区间",
+        pickQ: "要计算什么？",
+        s1: "求最小/最大", s2: "求标准值", s3: "测试区间",
         button: "ไทย",
         reset: "恢复默认",
         confirmReset: "确定清除所有输入并恢复默认值吗？",
@@ -461,6 +495,25 @@
       setDefaults(); all();
     });
 
+    function view() {
+      const n = (location.hash.match(/^#([123])$/) || [])[1];
+      $("picker").hidden = !!n; $("tabs").hidden = !n; $("cards").hidden = !n;
+      ["1", "2", "3"].forEach((k) => {
+        $("p" + k).hidden = k !== n;
+        const tab = $("tabs").querySelector(`[data-go="${k}"]`);
+        tab.setAttribute("aria-selected", String(k === n));
+      });
+      if (n) { const first = $("p" + n).querySelector("input"); if (first && !first.value) first.focus({ preventScroll: true }); }
+      scrollTo(0, 0);
+    }
+    document.querySelectorAll("[data-go]").forEach((b) => b.addEventListener("click", () => {
+      const h = "#" + b.dataset.go;
+      if (location.hash === h) return;
+      if (location.hash) history.replaceState(null, "", h); else history.pushState(null, "", h);
+      view();
+    }));
+    addEventListener("popstate", view);
+
     $("language-toggle").addEventListener("click", () => {
       language = language === "th" ? "zh" : "th";
       try { localStorage.setItem("pcblab-language", language); } catch (error) { /* not remembered */ }
@@ -469,6 +522,7 @@
 
     setDefaults();
     applyText();
+    view();
   </script>
 </body>
 </html>
