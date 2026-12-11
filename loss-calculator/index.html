@@ -125,7 +125,7 @@
         <div class="panel-head"><h2><span class="step">1</span><span data-i18n="t1"></span></h2></div>
         <p class="desc" data-i18n="d1"></p>
         <div class="fields">
-          <label class="field full"><span data-i18n="nominal"></span><span class="unit-wrap"><input id="z" inputmode="decimal" autocomplete="off" placeholder="50"><span class="unit">Ω</span></span></label>
+          <label class="field full"><span data-i18n="nominal"></span><span class="unit-wrap"><input id="z" inputmode="decimal" autocomplete="off"><span class="unit">Ω</span></span></label>
           <label class="field"><span data-i18n="tolPlus"></span><span class="unit-wrap"><input id="tp" inputmode="decimal" autocomplete="off"><span class="unit">%</span></span><span class="hint" data-i18n="std10"></span></label>
           <label class="field"><span data-i18n="tolMinus"></span><span class="unit-wrap"><input id="tm" inputmode="decimal" autocomplete="off"><span class="unit">%</span></span><span class="hint" data-i18n="std10"></span></label>
         </div>
@@ -137,8 +137,8 @@
         <div class="panel-head"><h2><span class="step">2</span><span data-i18n="t2"></span></h2></div>
         <p class="desc" data-i18n="d2"></p>
         <div class="fields">
-          <label class="field"><span>Min</span><span class="unit-wrap"><input id="mn" inputmode="decimal" autocomplete="off" placeholder="45"><span class="unit">Ω</span></span></label>
-          <label class="field"><span>Max</span><span class="unit-wrap"><input id="mx" inputmode="decimal" autocomplete="off" placeholder="55"><span class="unit">Ω</span></span></label>
+          <label class="field"><span>Min</span><span class="unit-wrap"><input id="mn" inputmode="decimal" autocomplete="off"><span class="unit">Ω</span></span></label>
+          <label class="field"><span>Max</span><span class="unit-wrap"><input id="mx" inputmode="decimal" autocomplete="off"><span class="unit">Ω</span></span></label>
         </div>
         <div id="r2"></div>
       </section>
@@ -342,7 +342,6 @@
       const swapped = mn > mx; if (swapped) [mn, mx] = [mx, mn];
       const c = (mn + mx) / 2, half = (mx - mn) / 2, pct = c !== 0 ? half / Math.abs(c) * 100 : NaN;
       $("r2").innerHTML = `<div class="out two">${stat(x.center, fmt(c), "Ω", true)}${stat(x.tol, `± ${fmt(pct, 2)}`, "%")}</div>
-        <div class="out two" style="margin-top:6px">${stat("± Ω", fmt(half), "Ω")}${stat(x.span, fmt(mx - mn), "Ω")}</div>
         ${swapped ? `<div class="warn-note">${esc(x.swapped)}</div>` : ""}
         ${specBar(mn, c, mx)}${copyBtn(`${fmt(c)} Ω ±${fmt(pct, 2)}%\tMin ${fmt(mn)}\tMax ${fmt(mx)}`)}`;
     }
@@ -366,8 +365,8 @@
         el.className = "range";
         el.innerHTML = `<div class="range-head"><span>${esc(x.rangeN(i + 1))}</span>${ranges.length > 1 ? `<button class="btn del" type="button">✕ ${esc(x.remove)}</button>` : ""}</div>
           <div class="fields">
-            <label class="field"><span>${esc(x.from)}</span><span class="unit-wrap"><input data-k="a" inputmode="decimal" autocomplete="off" placeholder="1"></span></label>
-            <label class="field"><span>${esc(x.to)}</span><span class="unit-wrap"><input data-k="b" inputmode="decimal" autocomplete="off" placeholder="3"></span></label>
+            <label class="field"><span>${esc(x.from)}</span><span class="unit-wrap"><input data-k="a" inputmode="decimal" autocomplete="off"></span></label>
+            <label class="field"><span>${esc(x.to)}</span><span class="unit-wrap"><input data-k="b" inputmode="decimal" autocomplete="off"></span></label>
             <label class="field"><span>${esc(x.pFrom)}</span><span class="unit-wrap"><input data-k="pa" inputmode="decimal" autocomplete="off"><span class="unit">%</span></span><span class="hint">${esc(x.std30)}</span></label>
             <label class="field"><span>${esc(x.pTo)}</span><span class="unit-wrap"><input data-k="pb" inputmode="decimal" autocomplete="off"><span class="unit">%</span></span><span class="hint">${esc(x.std70)}</span></label>
           </div>
