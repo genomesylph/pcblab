@@ -192,7 +192,7 @@
         std: (v) => `มาตรฐาน ${v} mm`,
         weight: "น้ำหนัก (g)",
         count: "จำนวน",
-        thk: "ความหนา (µm)",
+        thk: "ความหนา (mm)",
         addRow: "+ เพิ่มน้ำหนัก",
         tip: "Enter = ช่องถัดไป · วางค่าจาก Excel ได้ (น้ำหนัก หรือ น้ำหนัก⇥จำนวน)",
         remove: "ลบแถว",
@@ -203,7 +203,7 @@
         empty: "ใส่น้ำหนักอย่างน้อย 1 ค่าเพื่อคำนวณ",
         badDims: "ใส่ความกว้างและความยาวให้ถูกต้อง",
         pcs: "ชิ้น",
-        csvHead: ["แกน", "กว้าง (mm)", "ยาว (mm)", "จำนวนชิ้น", "น้ำหนักเฉลี่ย (g)", "ความหนาเฉลี่ย (µm)", "ความหนาเฉลี่ย (mil)", "oz/ft²"]
+        csvHead: ["แกน", "กว้าง (mm)", "ยาว (mm)", "จำนวนชิ้น", "น้ำหนักเฉลี่ย (g)", "ความหนาเฉลี่ย (mm)", "ความหนาเฉลี่ย (mil)", "oz/ft²"]
       },
       zh: {
         title: "Copper Weight",
@@ -226,7 +226,7 @@
         std: (v) => `标准 ${v} mm`,
         weight: "重量 (g)",
         count: "数量",
-        thk: "厚度 (µm)",
+        thk: "厚度 (mm)",
         addRow: "+ 添加重量",
         tip: "Enter = 下一格 · 可粘贴 Excel 数据（重量 或 重量⇥数量）",
         remove: "删除此行",
@@ -237,7 +237,7 @@
         empty: "请至少输入 1 个重量",
         badDims: "请输入正确的宽度和长度",
         pcs: "片",
-        csvHead: ["轴", "宽 (mm)", "长 (mm)", "片数", "平均重量 (g)", "平均厚度 (µm)", "平均厚度 (mil)", "oz/ft²"]
+        csvHead: ["轴", "宽 (mm)", "长 (mm)", "片数", "平均重量 (g)", "平均厚度 (mm)", "平均厚度 (mil)", "oz/ft²"]
       }
     };
 
@@ -312,7 +312,7 @@
           <text transform="translate(${mid[0].toFixed(1)} ${mid[1].toFixed(1)}) rotate(${ang.toFixed(1)})" text-anchor="middle" dy="4" class="dim">${text}</text>`;
       }
       const tp = S(thkEdge[0]), tq = S(thkEdge[1]), side = thkEdge[2];
-      const tx = res && res.um ? `t = ${fmt(res.um, 2)} µm` : "t = ?";
+      const tx = res && res.um ? `t = ${fmt(res.um / 1000, 4)} mm` : "t = ?";
       const tLabel = `<line x1="${tp[0] + side * 4}" y1="${tp[1]}" x2="${tp[0] + side * 4}" y2="${tq[1]}" class="dl" marker-start="url(#da-${a.name})" marker-end="url(#da-${a.name})"/>
         <text x="${tp[0] + side * 10}" y="${(tp[1] + tq[1]) / 2 + 4}" text-anchor="${side < 0 ? "end" : "start"}" class="thk">${tx}</text>`;
       const g0 = [isX ? W - 40 : 40, 46], gv = { X: P(22, 0, 0), Y: P(0, 22, 0), Z: P(0, 0, 22) };
@@ -433,14 +433,14 @@
         const w = num(r.w), n = r.n === "" ? 1 : num(r.n);
         tr.querySelector(".w").classList.toggle("bad", r.w !== "" && !(w > 0));
         tr.querySelector(".n").classList.toggle("bad", !(n > 0));
-        tr.querySelector(".calc").textContent = w > 0 && res.okDims && density() > 0 ? fmt(thicknessUm(w, a), 2) : "";
+        tr.querySelector(".calc").textContent = w > 0 && res.okDims && density() > 0 ? fmt(thicknessUm(w, a) / 1000, 4) : "";
       });
       p.q(".visual").innerHTML = stripSvg(a, res);
       const box = p.q(".result");
       if (!res.okDims) { box.innerHTML = `<p class="empty-note">${text.badDims}</p>`; return; }
       if (!res.avg) { box.innerHTML = `<p class="empty-note">${text.empty}</p>`; return; }
       box.innerHTML = `
-        <div class="stat main"><div><div class="stat-label">${text.avgThk} · ${text.axis(a.name)}</div><div class="stat-value">${fmt(res.um, 2)} µm</div></div>
+        <div class="stat main"><div><div class="stat-label">${text.avgThk} · ${text.axis(a.name)}</div><div class="stat-value">${fmt(res.um / 1000, 4)} mm</div></div>
           <span class="alt">${fmt(res.mil, 3)} mil</span><span class="alt">${fmt(res.oz, 3)} oz/ft²</span></div>
         <div class="stat"><div class="stat-value">${fmt(res.avg, 4)} g</div><div class="stat-label">${text.avgWeight}</div></div>
         <div class="stat"><div class="stat-value">${fmtN(res.count)} ${text.pcs}</div><div class="stat-label">${text.totalCount}</div></div>
@@ -487,7 +487,7 @@
       const lines = [text.csvHead.join("\t")];
       axes.forEach((a) => {
         const r = compute(a);
-        lines.push([a.name, a.width, a.length, r.count || 0, r.avg ? r.avg.toFixed(4) : "", r.um ? r.um.toFixed(2) : "", r.mil ? r.mil.toFixed(3) : "", r.oz ? r.oz.toFixed(3) : ""].join("\t"));
+        lines.push([a.name, a.width, a.length, r.count || 0, r.avg ? r.avg.toFixed(4) : "", r.um ? (r.um / 1000).toFixed(4) : "", r.mil ? r.mil.toFixed(3) : "", r.oz ? r.oz.toFixed(3) : ""].join("\t"));
       });
       const tsv = lines.join("\n");
       let ok = false;
