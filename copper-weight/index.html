@@ -199,7 +199,7 @@
         each: "g/ชิ้น",
         thk: "ความหนา (mm)",
         addRow: "+ เพิ่มน้ำหนัก",
-        tip: "ใส่น้ำหนักที่ชั่งได้ และจำนวนชิ้นที่ชั่งรวมกันครั้งนั้น · Enter = ช่องถัดไป · วางจาก Excel ได้ (น้ำหนัก⇥จำนวน)",
+        tip: "ใส่น้ำหนักที่ชั่งได้ และจำนวนชิ้นที่ชั่งรวมกันครั้งนั้น · Enter = ช่องถัดไป",
         remove: "ลบแถว",
         avgThk: "ความหนาเฉลี่ย",
         avgWeight: "น้ำหนักเฉลี่ยต่อชิ้น",
@@ -234,7 +234,7 @@
         each: "g/片",
         thk: "厚度 (mm)",
         addRow: "+ 添加重量",
-        tip: "输入称得的重量及该次一起称的片数 · Enter = 下一格 · 可粘贴 Excel（重量⇥片数）",
+        tip: "输入称得的重量及该次一起称的片数 · Enter = 下一格",
         remove: "删除此行",
         avgThk: "平均厚度",
         avgWeight: "每片平均重量",
@@ -394,8 +394,6 @@
           if (i === p.a.rows.length - 1) p.a.rows.push({ w: "", n: "1" });
           renderRows(p); focusCell(p, i + 1, "w");
         }));
-        w.addEventListener("paste", (e) => onPaste(e, p, i));
-        n.addEventListener("paste", (e) => onPaste(e, p, i));
         tr.querySelector(".del").title = t().remove;
         tr.querySelector(".del").setAttribute("aria-label", t().remove);
         tr.querySelector(".del").addEventListener("click", () => {
@@ -411,22 +409,6 @@
     function focusCell(p, i, col) {
       const tr = p.q(".rows").children[i];
       if (tr) { const inp = tr.querySelector(col === "w" ? ".w" : ".n"); inp.focus(); inp.select(); }
-    }
-
-    // Excel paste: each line fills one row from this row down; "weight" or "weight<TAB>count"
-    function onPaste(e, p, start) {
-      const text = (e.clipboardData || window.clipboardData).getData("text");
-      if (!/[\r\n\t]/.test(text.trim())) return;
-      e.preventDefault();
-      const lines = text.replace(/\r/g, "").split("\n").map((l) => l.trim()).filter(Boolean);
-      lines.forEach((line, k) => {
-        const cells = line.split(/\t|;|\s{2,}/).map((c) => c.trim()).filter((c) => c !== "");
-        const row = p.a.rows[start + k] || (p.a.rows[start + k] = { w: "", n: "1" });
-        if (cells[0] !== undefined) row.w = cells[0];
-        if (cells[1] !== undefined) row.n = cells[1];
-      });
-      renderRows(p);
-      focusCell(p, Math.min(start + lines.length, p.a.rows.length - 1), "w");
     }
 
     function update(p, full = true) {
