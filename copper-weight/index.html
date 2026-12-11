@@ -89,6 +89,7 @@
     td input:focus { outline: 3px solid #2563eb30; border-color: var(--blue); }
     td input.bad { border: 2px solid #f59e0b; background: #fff7e6; }
     td.calc { color: #34516a; white-space: nowrap; }
+    td.ncol { width: 84px; } td.dcol { width: 40px; }
     .table-actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 6px; }
     .table-actions .tip { color: var(--muted); font-size: .72rem; }
 
@@ -112,6 +113,9 @@
       .panel { padding: 8px; }
       .dims { grid-template-columns: 1fr 1fr; }
       .dims .field:last-child { grid-column: 1 / -1; }
+      th, td { padding: 3px 3px; } th { font-size: .68rem; white-space: normal; }
+      td input { min-width: 0; padding: 5px 4px; } td.ncol { width: 52px; } td.dcol { width: 34px; } td.idx { width: 18px; }
+      .btn.icon { min-width: 28px; min-height: 28px; }
     }
   </style>
 </head>
@@ -155,7 +159,7 @@
         <div class="field"><span class="lbl-area"></span><span class="readonly area"></span></div>
       </div>
       <table>
-        <thead><tr><th>#</th><th class="num th-weight"></th><th class="num th-count"></th><th class="num th-thk"></th><th></th></tr></thead>
+        <thead><tr><th>#</th><th class="num th-weight"></th><th class="num th-count"></th><th class="num th-each"></th><th class="num th-thk"></th><th></th></tr></thead>
         <tbody class="rows"></tbody>
       </table>
       <div class="table-actions">
@@ -182,7 +186,7 @@
         confirmClearAll: "ล้างค่าน้ำหนักของทั้งแกน X และ Y ใช่ไหม?",
         confirmClear: (axis) => `ล้างค่าน้ำหนักของแกน ${axis} ใช่ไหม?`,
         density: "ความหนาแน่นทองแดง",
-        formula: "ความหนา = น้ำหนักเฉลี่ย ÷ (ความหนาแน่น × กว้าง × ยาว)",
+        formula: "น้ำหนักเฉลี่ยต่อชิ้น = น้ำหนักรวม ÷ จำนวนชิ้นรวม · ความหนา = น้ำหนักเฉลี่ยต่อชิ้น ÷ (ความหนาแน่น × กว้าง × ยาว)",
         privacy: "คำนวณในเบราว์เซอร์นี้เท่านั้น ไม่ส่งข้อมูลออกไป",
         axis: (a) => `แกน ${a}`,
         resetStd: "ใช้ขนาดมาตรฐาน",
@@ -190,20 +194,21 @@
         length: "ความยาว",
         area: "พื้นที่",
         std: (v) => `มาตรฐาน ${v} mm`,
-        weight: "น้ำหนัก (g)",
-        count: "จำนวน",
+        weight: "น้ำหนักที่ชั่ง (g)",
+        count: "จำนวนชิ้น",
+        each: "g/ชิ้น",
         thk: "ความหนา (mm)",
         addRow: "+ เพิ่มน้ำหนัก",
-        tip: "Enter = ช่องถัดไป · วางค่าจาก Excel ได้ (น้ำหนัก หรือ น้ำหนัก⇥จำนวน)",
+        tip: "ใส่น้ำหนักที่ชั่งได้ และจำนวนชิ้นที่ชั่งรวมกันครั้งนั้น · Enter = ช่องถัดไป · วางจาก Excel ได้ (น้ำหนัก⇥จำนวน)",
         remove: "ลบแถว",
         avgThk: "ความหนาเฉลี่ย",
-        avgWeight: "น้ำหนักเฉลี่ย",
+        avgWeight: "น้ำหนักเฉลี่ยต่อชิ้น",
         totalCount: "จำนวนชิ้นรวม",
         copperWeight: "น้ำหนักทองแดง",
         empty: "ใส่น้ำหนักอย่างน้อย 1 ค่าเพื่อคำนวณ",
         badDims: "ใส่ความกว้างและความยาวให้ถูกต้อง",
         pcs: "ชิ้น",
-        csvHead: ["แกน", "กว้าง (mm)", "ยาว (mm)", "จำนวนชิ้น", "น้ำหนักเฉลี่ย (g)", "ความหนาเฉลี่ย (mm)", "ความหนาเฉลี่ย (mil)", "oz/ft²"]
+        csvHead: ["แกน", "กว้าง (mm)", "ยาว (mm)", "จำนวนชิ้น", "น้ำหนักเฉลี่ย (g/ชิ้น)", "ความหนาเฉลี่ย (mm)", "ความหนาเฉลี่ย (mil)", "oz/ft²"]
       },
       zh: {
         title: "Copper Weight",
@@ -216,7 +221,7 @@
         confirmClearAll: "确定清除 X 轴和 Y 轴的所有重量吗？",
         confirmClear: (axis) => `确定清除 ${axis} 轴的重量吗？`,
         density: "铜密度",
-        formula: "厚度 = 平均重量 ÷ (密度 × 宽 × 长)",
+        formula: "每片平均重量 = 总重量 ÷ 总片数 · 厚度 = 每片平均重量 ÷ (密度 × 宽 × 长)",
         privacy: "仅在本浏览器中计算，不会上传数据",
         axis: (a) => `${a} 轴`,
         resetStd: "使用标准尺寸",
@@ -224,20 +229,21 @@
         length: "长度",
         area: "面积",
         std: (v) => `标准 ${v} mm`,
-        weight: "重量 (g)",
-        count: "数量",
+        weight: "称得重量 (g)",
+        count: "片数",
+        each: "g/片",
         thk: "厚度 (mm)",
         addRow: "+ 添加重量",
-        tip: "Enter = 下一格 · 可粘贴 Excel 数据（重量 或 重量⇥数量）",
+        tip: "输入称得的重量及该次一起称的片数 · Enter = 下一格 · 可粘贴 Excel（重量⇥片数）",
         remove: "删除此行",
         avgThk: "平均厚度",
-        avgWeight: "平均重量",
+        avgWeight: "每片平均重量",
         totalCount: "总片数",
         copperWeight: "铜重",
         empty: "请至少输入 1 个重量",
         badDims: "请输入正确的宽度和长度",
         pcs: "片",
-        csvHead: ["轴", "宽 (mm)", "长 (mm)", "片数", "平均重量 (g)", "平均厚度 (mm)", "平均厚度 (mil)", "oz/ft²"]
+        csvHead: ["轴", "宽 (mm)", "长 (mm)", "片数", "平均重量 (g/片)", "平均厚度 (mm)", "平均厚度 (mil)", "oz/ft²"]
       }
     };
 
@@ -268,7 +274,7 @@
       let sumW = 0, sumN = 0;
       a.rows.forEach((r) => {
         const w = num(r.w), n = r.n === "" ? 1 : num(r.n);
-        if (w > 0 && n > 0 && Number.isFinite(w) && Number.isFinite(n)) { sumW += w * n; sumN += n; }
+        if (w > 0 && n > 0 && Number.isFinite(w) && Number.isFinite(n)) { sumW += w; sumN += n; }
       });
       if (!okDims || !sumN || !(density() > 0)) return { okDims, count: sumN };
       const avg = sumW / sumN;
@@ -373,9 +379,10 @@
         const tr = document.createElement("tr");
         tr.innerHTML = `<td class="idx">${i + 1}</td>
           <td><input class="w" inputmode="decimal" autocomplete="off" placeholder="0.0000"></td>
-          <td style="width:90px"><input class="n" inputmode="numeric" autocomplete="off"></td>
-          <td class="num calc"></td>
-          <td style="width:40px"><button class="btn icon del" type="button">✕</button></td>`;
+          <td class="ncol"><input class="n" inputmode="numeric" autocomplete="off"></td>
+          <td class="num calc each"></td>
+          <td class="num calc thk"></td>
+          <td class="dcol"><button class="btn icon del" type="button">✕</button></td>`;
         const w = tr.querySelector(".w"), n = tr.querySelector(".n");
         w.value = r.w; n.value = r.n;
         w.addEventListener("input", () => { r.w = w.value; update(p, false); });
@@ -433,7 +440,9 @@
         const w = num(r.w), n = r.n === "" ? 1 : num(r.n);
         tr.querySelector(".w").classList.toggle("bad", r.w !== "" && !(w > 0));
         tr.querySelector(".n").classList.toggle("bad", !(n > 0));
-        tr.querySelector(".calc").textContent = w > 0 && res.okDims && density() > 0 ? fmt(thicknessUm(w, a) / 1000, 4) : "";
+        const each = w > 0 && n > 0 ? w / n : NaN;
+        tr.querySelector(".each").textContent = each > 0 ? fmt(each, 4) : "";
+        tr.querySelector("td.thk").textContent = each > 0 && res.okDims && density() > 0 ? fmt(thicknessUm(each, a) / 1000, 4) : "";
       });
       p.q(".visual").innerHTML = stripSvg(a, res);
       const box = p.q(".result");
@@ -442,7 +451,7 @@
       box.innerHTML = `
         <div class="stat main"><div><div class="stat-label">${text.avgThk} · ${text.axis(a.name)}</div><div class="stat-value">${fmt(res.um / 1000, 4)} mm</div></div>
           <span class="alt">${fmt(res.mil, 3)} mil</span><span class="alt">${fmt(res.oz, 3)} oz/ft²</span></div>
-        <div class="stat"><div class="stat-value">${fmt(res.avg, 4)} g</div><div class="stat-label">${text.avgWeight}</div></div>
+        <div class="stat"><div class="stat-value">${fmt(res.avg, 4)} g/${text.pcs}</div><div class="stat-label">${text.avgWeight}</div></div>
         <div class="stat"><div class="stat-value">${fmtN(res.count)} ${text.pcs}</div><div class="stat-label">${text.totalCount}</div></div>
 `;
     }
@@ -466,6 +475,7 @@
         p.q(".hint-length").textContent = text.std(STD.length);
         p.q(".th-weight").textContent = text.weight;
         p.q(".th-count").textContent = text.count;
+        p.q(".th-each").textContent = text.each;
         p.q(".th-thk").textContent = text.thk;
         p.q(".add-row").textContent = text.addRow;
         p.q(".tip").textContent = text.tip;
