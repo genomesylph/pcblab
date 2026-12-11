@@ -121,6 +121,16 @@
           th: "แปลง CSV รายงาน LOSS แบบแนวกว้างเป็นหนึ่งแถวต่อหนึ่งความถี่ พร้อมค่า Line Impedance ดูตัวอย่างก่อนดาวน์โหลด",
           zh: "将宽格式 LOSS 报告 CSV 转换为每个频点一行，并附带 Line Impedance 数值，下载前可预览"
         }
+      },
+      {
+        href: "copper-weight/",
+        icon: "copper",
+        name: { th: "Copper Weight", zh: "Copper Weight" },
+        sub: { th: "คำนวณความหนาทองแดงจากน้ำหนัก", zh: "称重法计算铜厚" },
+        description: {
+          th: "ใส่น้ำหนักเส้นทองแดงและจำนวนชิ้น คำนวณความหนาเฉลี่ยแยกแกน X / Y (มาตรฐาน 13 × 129.5 mm)",
+          zh: "输入铜线重量与片数，分别计算 X / Y 轴的平均厚度（标准 13 × 129.5 mm）"
+        }
       }
     ];
 
@@ -159,6 +169,12 @@
         <circle cx="11" cy="13" r="1.9" fill="#1769aa"/>
         <circle cx="19" cy="18" r="1.9" fill="#1769aa"/>
         <circle cx="26" cy="25" r="1.9" fill="#1769aa"/>
+      </svg>`,
+      copper: `<svg class="tool-icon" viewBox="0 0 40 40" aria-hidden="true">
+        <rect width="40" height="40" rx="8" fill="#eaf3fa"/>
+        <path d="M7 22l17-9 9 5-17 9z" fill="#e39a5c"/>
+        <path d="M7 22v4l9 5v-4z" fill="#b06b33"/>
+        <path d="M16 27v4l17-9v-4z" fill="#8a5122"/>
       </svg>`
     };
 

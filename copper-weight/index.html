@@ -1,0 +1,515 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Copper Weight · PCB Lab</title>
+  <style>
+    :root {
+      color-scheme: light;
+      font-family: "Segoe UI", Tahoma, sans-serif;
+      color: #172b4d;
+      background: #fff;
+      --blue: #1769aa;
+      --blue-dark: #124b7a;
+      --navy: #1e3a6e;
+      --blue-border: #b8cfe3;
+      --blue-soft: #eaf3fa;
+      --muted: #687386;
+      --cu: #b87333;
+      font-synthesis: none;
+    }
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    body { margin: 0; padding: 10px 12px 18px; }
+    main { width: min(1100px, 100%); margin: 0 auto; }
+
+    h1 { margin: 0; color: var(--blue-dark); font-size: clamp(1.3rem, 2.5vw, 1.65rem); }
+    .page-sub { margin: 2px 0 0; color: var(--muted); font-size: .82rem; }
+    .page-header { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .header-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      min-height: 32px; padding: 5px 10px;
+      border: 1px solid var(--blue-border); border-radius: 3px;
+      background: #fff; color: var(--blue-dark);
+      font: inherit; font-size: .82rem; text-decoration: none; cursor: pointer; white-space: nowrap;
+    }
+    .btn:hover { background: var(--blue-soft); }
+    .btn.primary { background: var(--blue); border-color: var(--blue); color: #fff; }
+    .btn.primary:hover { background: var(--blue-dark); }
+    .btn.icon { min-width: 32px; padding: 4px; color: var(--muted); }
+    .btn.icon:hover { color: #991b1b; background: #fef2f2; border-color: #f5b5b5; }
+
+    .settings {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px;
+      margin: 8px 0; padding: 8px 12px;
+      border: 1px solid var(--blue-border); border-radius: 3px; background: var(--blue-soft);
+      font-size: .8rem; color: #34516a;
+    }
+    .settings label { display: inline-flex; align-items: center; gap: 6px; font-weight: 650; color: #172b4d; }
+    .formula { font-variant-numeric: tabular-nums; }
+
+    .axes { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 480px), 1fr)); gap: 12px; }
+    .panel {
+      padding: 10px 12px 12px;
+      border: 1px solid var(--blue-border); border-top: 3px solid var(--cu); border-radius: 3px; background: #fff;
+    }
+    .panel-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    h2 { display: flex; align-items: center; gap: 8px; margin: 0; color: var(--blue-dark); font-size: 1.05rem; }
+    .axis-badge {
+      display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 4px;
+      background: var(--cu); color: #fff; font-size: .9rem; font-weight: 750;
+    }
+
+    .visual { margin: 6px 0 4px; background: linear-gradient(#f8fbfe, #fff); border: 1px solid #dce8f7; border-radius: 4px; }
+    .visual svg { display: block; width: 100%; height: auto; }
+
+    .dims { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin: 8px 0; }
+    .field { display: flex; flex-direction: column; gap: 3px; font-size: .76rem; font-weight: 650; color: #34516a; }
+    .field .unit-wrap { display: flex; align-items: center; border: 1px solid var(--blue-border); border-radius: 3px; background: #fff; }
+    .field .unit-wrap:focus-within { outline: 3px solid #2563eb30; border-color: var(--blue); }
+    .field input { width: 100%; min-width: 0; padding: 6px 8px; border: 0; background: transparent; font: inherit; font-size: .9rem; font-weight: 500; color: #172b4d; font-variant-numeric: tabular-nums; outline: none; }
+    .field .unit { padding: 0 8px; color: var(--muted); font-weight: 500; font-size: .78rem; }
+    .field .readonly { padding: 6px 8px; border: 1px dashed var(--blue-border); border-radius: 3px; background: #f8fbfe; font-size: .9rem; font-weight: 500; color: #172b4d; font-variant-numeric: tabular-nums; }
+    .field.std input { color: #172b4d; }
+    .field .hint { font-weight: 500; color: var(--muted); font-size: .7rem; }
+
+    table { width: 100%; border-collapse: collapse; font-size: .82rem; }
+    th, td { padding: 3px 6px; border-bottom: 1px solid #dce8f7; text-align: left; font-variant-numeric: tabular-nums; }
+    th { background: var(--navy); color: #fff; font-weight: 650; font-size: .74rem; white-space: nowrap; }
+    th.num, td.num { text-align: right; }
+    td.idx { color: var(--muted); width: 28px; }
+    td input {
+      width: 100%; min-width: 70px; padding: 5px 6px;
+      border: 1px solid var(--blue-border); border-radius: 3px;
+      font: inherit; font-variant-numeric: tabular-nums; text-align: right;
+    }
+    td input:focus { outline: 3px solid #2563eb30; border-color: var(--blue); }
+    td input.bad { border: 2px solid #f59e0b; background: #fff7e6; }
+    td.calc { color: #34516a; white-space: nowrap; }
+    .table-actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 6px; }
+    .table-actions .tip { color: var(--muted); font-size: .72rem; }
+
+    .result {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px;
+    }
+    .stat { padding: 8px 10px; border: 1px solid #dce8f7; border-radius: 4px; background: #f8fbfe; }
+    .stat-value { color: var(--blue-dark); font-size: 1.15rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+    .stat-label { color: var(--muted); font-size: .72rem; }
+    .stat.main { grid-column: 1 / -1; display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 18px; background: #fdf4ec; border-color: #ebc9a6; }
+    .stat.main .stat-value { font-size: 1.6rem; color: #8a4b08; }
+    .stat.main .alt { color: #8a4b08; font-size: .95rem; font-weight: 650; font-variant-numeric: tabular-nums; }
+    .empty-note { color: var(--muted); font-size: .8rem; }
+
+    .summary { margin-top: 12px; }
+    .summary-actions { display: flex; gap: 8px; align-items: center; margin-top: 8px; }
+    footer { margin-top: 14px; color: var(--muted); font-size: .74rem; text-align: center; }
+
+    @media (max-width: 600px) {
+      body { padding: 8px 6px 14px; }
+      .panel { padding: 8px; }
+      .dims { grid-template-columns: 1fr 1fr; }
+      .dims .field:last-child { grid-column: 1 / -1; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header class="page-header">
+      <div>
+        <h1 data-i18n="title"></h1>
+        <p class="page-sub" data-i18n="subtitle"></p>
+      </div>
+      <div class="header-actions">
+        <a class="btn" href="../">← PCB Lab</a>
+        <button id="copy" class="btn" type="button"><span id="copy-label" data-i18n="copy"></span></button>
+        <button id="clear-all" class="btn" type="button" data-i18n="clearAll"></button>
+        <button id="language-toggle" class="btn" type="button" aria-label="切换语言 / เปลี่ยนภาษา">中文</button>
+      </div>
+    </header>
+
+    <div class="settings">
+      <label><span data-i18n="density"></span>
+        <span class="field"><span class="unit-wrap" style="width:120px"><input id="density" type="number" inputmode="decimal" step="0.01" min="1" value="8.96"><span class="unit">g/cm³</span></span></span>
+      </label>
+      <span class="formula" data-i18n="formula"></span>
+    </div>
+
+    <div class="axes" id="axes"></div>
+
+    <footer>PCB Lab · Copper Weight — <span data-i18n="privacy"></span></footer>
+  </main>
+
+  <template id="axis-template">
+    <section class="panel">
+      <div class="panel-head">
+        <h2><span class="axis-badge"></span><span class="axis-title"></span></h2>
+        <button class="btn reset-std" type="button"></button>
+      </div>
+      <div class="visual"></div>
+      <div class="dims">
+        <label class="field"><span class="lbl-width"></span><span class="unit-wrap"><input class="in-width" type="number" inputmode="decimal" step="0.01" min="0"><span class="unit">mm</span></span><span class="hint hint-width"></span></label>
+        <label class="field"><span class="lbl-length"></span><span class="unit-wrap"><input class="in-length" type="number" inputmode="decimal" step="0.01" min="0"><span class="unit">mm</span></span><span class="hint hint-length"></span></label>
+        <div class="field"><span class="lbl-area"></span><span class="readonly area"></span></div>
+      </div>
+      <table>
+        <thead><tr><th>#</th><th class="num th-weight"></th><th class="num th-count"></th><th class="num th-thk"></th><th></th></tr></thead>
+        <tbody class="rows"></tbody>
+      </table>
+      <div class="table-actions">
+        <button class="btn add-row" type="button"></button>
+        <span class="tip"></span>
+      </div>
+      <div class="result"></div>
+    </section>
+  </template>
+
+  <script>
+    "use strict";
+
+    // ---------- Text (Thai / Chinese) ----------
+    const TEXT = {
+      th: {
+        title: "Copper Weight",
+        subtitle: "คำนวณความหนาเส้นทองแดงจากน้ำหนัก แยกแกน X และแกน Y",
+        button: "中文",
+        copy: "คัดลอกผล",
+        copied: "คัดลอกแล้ว ✓",
+        copyFail: "คัดลอกไม่ได้",
+        clearAll: "ล้างทั้งหมด",
+        confirmClearAll: "ล้างค่าน้ำหนักของทั้งแกน X และ Y ใช่ไหม?",
+        confirmClear: (axis) => `ล้างค่าน้ำหนักของแกน ${axis} ใช่ไหม?`,
+        density: "ความหนาแน่นทองแดง",
+        formula: "ความหนา = น้ำหนักเฉลี่ย ÷ (ความหนาแน่น × กว้าง × ยาว)",
+        privacy: "คำนวณในเบราว์เซอร์นี้เท่านั้น ไม่ส่งข้อมูลออกไป",
+        axis: (a) => `แกน ${a}`,
+        resetStd: "ใช้ขนาดมาตรฐาน",
+        width: "ความกว้าง",
+        length: "ความยาว",
+        area: "พื้นที่",
+        std: (v) => `มาตรฐาน ${v} mm`,
+        weight: "น้ำหนัก (g)",
+        count: "จำนวน",
+        thk: "ความหนา (µm)",
+        addRow: "+ เพิ่มน้ำหนัก",
+        tip: "Enter = ช่องถัดไป · วางค่าจาก Excel ได้ (น้ำหนัก หรือ น้ำหนัก⇥จำนวน)",
+        remove: "ลบแถว",
+        avgThk: "ความหนาเฉลี่ย",
+        avgWeight: "น้ำหนักเฉลี่ย",
+        totalCount: "จำนวนชิ้นรวม",
+        copperWeight: "น้ำหนักทองแดง",
+        empty: "ใส่น้ำหนักอย่างน้อย 1 ค่าเพื่อคำนวณ",
+        badDims: "ใส่ความกว้างและความยาวให้ถูกต้อง",
+        pcs: "ชิ้น",
+        csvHead: ["แกน", "กว้าง (mm)", "ยาว (mm)", "จำนวนชิ้น", "น้ำหนักเฉลี่ย (g)", "ความหนาเฉลี่ย (µm)", "ความหนาเฉลี่ย (mil)", "oz/ft²"]
+      },
+      zh: {
+        title: "Copper Weight",
+        subtitle: "称重法计算铜线厚度，X 轴与 Y 轴分开计算",
+        button: "ไทย",
+        copy: "复制结果",
+        copied: "已复制 ✓",
+        copyFail: "无法复制",
+        clearAll: "全部清除",
+        confirmClearAll: "确定清除 X 轴和 Y 轴的所有重量吗？",
+        confirmClear: (axis) => `确定清除 ${axis} 轴的重量吗？`,
+        density: "铜密度",
+        formula: "厚度 = 平均重量 ÷ (密度 × 宽 × 长)",
+        privacy: "仅在本浏览器中计算，不会上传数据",
+        axis: (a) => `${a} 轴`,
+        resetStd: "使用标准尺寸",
+        width: "宽度",
+        length: "长度",
+        area: "面积",
+        std: (v) => `标准 ${v} mm`,
+        weight: "重量 (g)",
+        count: "数量",
+        thk: "厚度 (µm)",
+        addRow: "+ 添加重量",
+        tip: "Enter = 下一格 · 可粘贴 Excel 数据（重量 或 重量⇥数量）",
+        remove: "删除此行",
+        avgThk: "平均厚度",
+        avgWeight: "平均重量",
+        totalCount: "总片数",
+        copperWeight: "铜重",
+        empty: "请至少输入 1 个重量",
+        badDims: "请输入正确的宽度和长度",
+        pcs: "片",
+        csvHead: ["轴", "宽 (mm)", "长 (mm)", "片数", "平均重量 (g)", "平均厚度 (µm)", "平均厚度 (mil)", "oz/ft²"]
+      }
+    };
+
+    let language = "th";
+    try { if (localStorage.getItem("pcblab-language") === "zh") language = "zh"; } catch (error) { /* storage unavailable */ }
+    const t = () => TEXT[language];
+    const $ = (id) => document.getElementById(id);
+
+    // ---------- Model ----------
+    const STD = { width: 13, length: 129.5 };
+    const UM_PER_MIL = 25.4;
+    const G_PER_OZ = 28.349523125;
+    const MM2_PER_FT2 = 92903.04;
+    const axes = ["X", "Y"].map((name) => ({ name, width: STD.width, length: STD.length, rows: [{ w: "", n: "1" }] }));
+
+    const num = (v) => {
+      if (typeof v === "number") return v;
+      const s = String(v).trim().replace(",", ".");
+      if (!/^[+]?\d*\.?\d+(e[+-]?\d+)?$/i.test(s)) return NaN;
+      return Number(s);
+    };
+    const density = () => { const d = num($("density").value); return d > 0 ? d : NaN; };
+    // thickness in µm for a weight in g over width × length in mm
+    const thicknessUm = (g, a) => g / (density() * (a.width * a.length) / 100) * 1e4;
+
+    function compute(a) {
+      const okDims = a.width > 0 && a.length > 0;
+      let sumW = 0, sumN = 0;
+      a.rows.forEach((r) => {
+        const w = num(r.w), n = r.n === "" ? 1 : num(r.n);
+        if (w > 0 && n > 0 && Number.isFinite(w) && Number.isFinite(n)) { sumW += w * n; sumN += n; }
+      });
+      if (!okDims || !sumN || !(density() > 0)) return { okDims, count: sumN };
+      const avg = sumW / sumN;
+      const um = thicknessUm(avg, a);
+      const oz = avg / (a.width * a.length) * MM2_PER_FT2 / G_PER_OZ;
+      return { okDims, count: sumN, avg, um, mil: um / UM_PER_MIL, oz };
+    }
+
+    const fmt = (v, d) => Number.isFinite(v) ? v.toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d }) : "–";
+    const fmtN = (v) => Number.isInteger(v) ? String(v) : fmt(v, 2);
+
+    // ---------- 3D copper strip (isometric) ----------
+    // Long side runs along the panel's own axis: X → to the right, Y → away into the page.
+    function stripSvg(a, res) {
+      const W = 480, H = 230, c30 = Math.cos(Math.PI / 6);
+      const P = (x, y, z) => [x * c30 - y * c30, x * 0.5 + y * 0.5 - z];
+      const long = 240, short = 56, thick = 13, off = 22;
+      const isX = a.name === "X";
+      const [dx, dy] = isX ? [long, short] : [short, long];
+      const v = { a: [0, 0, thick], b: [dx, 0, thick], c: [dx, dy, thick], d: [0, dy, thick], e: [dx, 0, 0], f: [dx, dy, 0], g: [0, dy, 0], h: [0, 0, 0] };
+      const add = (p, q) => [p[0] + q[0], p[1] + q[1], p[2] + q[2]];
+      // dimension lines sit just outside the two visible bottom edges
+      const lenDim = isX ? [v.g, v.f, [0, off, 0]] : [v.e, v.f, [off, 0, 0]];
+      const widDim = isX ? [v.e, v.f, [off, 0, 0]] : [v.g, v.f, [0, off, 0]];
+      const thkEdge = isX ? [v.g, v.d, -1] : [v.e, v.b, 1];   // far end of the long front face; -1 = label on the left
+      const all = [...Object.values(v), add(lenDim[0], lenDim[2]), add(lenDim[1], lenDim[2]), add(widDim[0], widDim[2]), add(widDim[1], widDim[2])].map((p) => P(...p));
+      const xs = all.map((p) => p[0]), ys = all.map((p) => p[1]);
+      const ox = (W - (Math.max(...xs) + Math.min(...xs))) / 2, oy = (H - (Math.max(...ys) + Math.min(...ys))) / 2;
+      const S = (p3) => { const p = P(...p3); return [p[0] + ox, p[1] + oy]; };
+      const q = (p3) => S(p3).map((n) => n.toFixed(1)).join(",");
+      const poly = (list, fill) => `<polygon points="${list.map(q).join(" ")}" fill="${fill}" stroke="#7a4a1f" stroke-width="1" stroke-linejoin="round"/>`;
+      function dim([p1, p2, o], text) {
+        const s1 = S(p1), s2 = S(p2), e1 = S(add(p1, o)), e2 = S(add(p2, o));
+        const half = o.map((n) => n * 0.55);
+        const m1 = S(add(p1, half)), m2 = S(add(p2, half));
+        let ang = Math.atan2(m2[1] - m1[1], m2[0] - m1[0]) * 180 / Math.PI;
+        if (ang > 90) ang -= 180; if (ang < -90) ang += 180;
+        const mid = S(add(add(p1, p2).map((n) => n / 2), o.map((n) => n * 1.05)));
+        return `<line x1="${s1[0]}" y1="${s1[1]}" x2="${e1[0]}" y2="${e1[1]}" class="ext"/><line x1="${s2[0]}" y1="${s2[1]}" x2="${e2[0]}" y2="${e2[1]}" class="ext"/>
+          <line x1="${m1[0]}" y1="${m1[1]}" x2="${m2[0]}" y2="${m2[1]}" class="dl" marker-start="url(#da-${a.name})" marker-end="url(#da-${a.name})"/>
+          <text transform="translate(${mid[0].toFixed(1)} ${mid[1].toFixed(1)}) rotate(${ang.toFixed(1)})" text-anchor="middle" dy="4" class="dim">${text}</text>`;
+      }
+      const tp = S(thkEdge[0]), tq = S(thkEdge[1]), side = thkEdge[2];
+      const tx = res && res.um ? `t = ${fmt(res.um, 2)} µm` : "t = ?";
+      const tLabel = `<line x1="${tp[0] + side * 4}" y1="${tp[1]}" x2="${tp[0] + side * 4}" y2="${tq[1]}" class="dl" marker-start="url(#da-${a.name})" marker-end="url(#da-${a.name})"/>
+        <text x="${tp[0] + side * 10}" y="${(tp[1] + tq[1]) / 2 + 4}" text-anchor="${side < 0 ? "end" : "start"}" class="thk">${tx}</text>`;
+      const g0 = [isX ? W - 40 : 40, 46], gv = { X: P(22, 0, 0), Y: P(0, 22, 0), Z: P(0, 0, 22) };
+      const arrow = (name) => { const on = name === a.name, col = on ? "#b45309" : "#9aa8b8", d = gv[name];
+        return `<line x1="${g0[0]}" y1="${g0[1]}" x2="${g0[0] + d[0]}" y2="${g0[1] + d[1]}" stroke="${col}" stroke-width="${on ? 3 : 1.6}" marker-end="url(#ga-${a.name}-${on ? 1 : 0})"/>
+          <text x="${g0[0] + d[0] * 1.45}" y="${g0[1] + d[1] * 1.45 + 4}" text-anchor="middle" class="gz${on ? " on" : ""}" style="fill:${col}">${name}</text>`; };
+      return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${t().axis(a.name)}">
+        <style>text{font:600 12px "Segoe UI",Tahoma,sans-serif;fill:#34516a}.dim{fill:#124b7a}.thk{font-size:13px;font-weight:700;fill:#8a4b08}.gz{font-size:11px}.gz.on{font-size:13px;font-weight:800}
+          .ext{stroke:#9fb6cc;stroke-width:1;stroke-dasharray:3 3}.dl{stroke:#124b7a;stroke-width:1.2}</style>
+        <defs>
+          <marker id="da-${a.name}" viewBox="0 0 8 8" refX="4" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 1L8 4L0 7z" fill="#124b7a"/></marker>
+          <marker id="ga-${a.name}-1" viewBox="0 0 6 6" refX="5" refY="3" markerWidth="4" markerHeight="4" orient="auto"><path d="M0 0L6 3L0 6z" fill="#b45309"/></marker>
+          <marker id="ga-${a.name}-0" viewBox="0 0 6 6" refX="5" refY="3" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L6 3L0 6z" fill="#9aa8b8"/></marker>
+          <linearGradient id="top-${a.name}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f0b27a"/><stop offset=".55" stop-color="#d98d4f"/><stop offset="1" stop-color="#c97b3d"/></linearGradient>
+        </defs>
+        ${poly([v.d, v.c, v.f, v.g], "#a0602a")}
+        ${poly([v.b, v.c, v.f, v.e], "#8a5122")}
+        ${poly([v.a, v.b, v.c, v.d], `url(#top-${a.name})`)}
+        ${dim(lenDim, `${t().length} ${fmtN(a.length)} mm`)}
+        ${dim(widDim, `${t().width} ${fmtN(a.width)} mm`)}
+        ${tLabel}
+        ${arrow("X")}${arrow("Y")}${arrow("Z")}
+      </svg>`;
+    }
+
+    // ---------- UI ----------
+    const panels = [];
+
+    function buildPanels() {
+      const host = $("axes");
+      host.replaceChildren();
+      panels.length = 0;
+      axes.forEach((a, i) => {
+        const el = $("axis-template").content.firstElementChild.cloneNode(true);
+        el.dataset.axis = i;
+        host.append(el);
+        const q = (s) => el.querySelector(s);
+        const p = { a, el, q };
+        panels.push(p);
+        q(".in-width").value = a.width;
+        q(".in-length").value = a.length;
+        q(".in-width").addEventListener("input", (e) => { a.width = num(e.target.value); update(p); });
+        q(".in-length").addEventListener("input", (e) => { a.length = num(e.target.value); update(p); });
+        q(".reset-std").addEventListener("click", () => {
+          a.width = STD.width; a.length = STD.length;
+          q(".in-width").value = a.width; q(".in-length").value = a.length; update(p);
+        });
+        q(".add-row").addEventListener("click", () => { a.rows.push({ w: "", n: "1" }); renderRows(p); focusCell(p, a.rows.length - 1, "w"); });
+        renderRows(p);
+      });
+      applyText();
+    }
+
+    function renderRows(p) {
+      const tb = p.q(".rows");
+      tb.replaceChildren();
+      p.a.rows.forEach((r, i) => {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `<td class="idx">${i + 1}</td>
+          <td><input class="w" inputmode="decimal" autocomplete="off" placeholder="0.0000"></td>
+          <td style="width:90px"><input class="n" inputmode="numeric" autocomplete="off"></td>
+          <td class="num calc"></td>
+          <td style="width:40px"><button class="btn icon del" type="button">✕</button></td>`;
+        const w = tr.querySelector(".w"), n = tr.querySelector(".n");
+        w.value = r.w; n.value = r.n;
+        w.addEventListener("input", () => { r.w = w.value; update(p, false); });
+        n.addEventListener("input", () => { r.n = n.value; update(p, false); });
+        [w, n].forEach((inp) => inp.addEventListener("keydown", (e) => {
+          if (e.key !== "Enter") return;
+          e.preventDefault();
+          if (inp === w) { n.focus(); n.select(); return; }
+          if (i === p.a.rows.length - 1) p.a.rows.push({ w: "", n: "1" });
+          renderRows(p); focusCell(p, i + 1, "w");
+        }));
+        w.addEventListener("paste", (e) => onPaste(e, p, i));
+        n.addEventListener("paste", (e) => onPaste(e, p, i));
+        tr.querySelector(".del").title = t().remove;
+        tr.querySelector(".del").setAttribute("aria-label", t().remove);
+        tr.querySelector(".del").addEventListener("click", () => {
+          p.a.rows.splice(i, 1);
+          if (!p.a.rows.length) p.a.rows.push({ w: "", n: "1" });
+          renderRows(p);
+        });
+        tb.append(tr);
+      });
+      update(p);
+    }
+
+    function focusCell(p, i, col) {
+      const tr = p.q(".rows").children[i];
+      if (tr) { const inp = tr.querySelector(col === "w" ? ".w" : ".n"); inp.focus(); inp.select(); }
+    }
+
+    // Excel paste: each line fills one row from this row down; "weight" or "weight<TAB>count"
+    function onPaste(e, p, start) {
+      const text = (e.clipboardData || window.clipboardData).getData("text");
+      if (!/[\r\n\t]/.test(text.trim())) return;
+      e.preventDefault();
+      const lines = text.replace(/\r/g, "").split("\n").map((l) => l.trim()).filter(Boolean);
+      lines.forEach((line, k) => {
+        const cells = line.split(/\t|;|\s{2,}/).map((c) => c.trim()).filter((c) => c !== "");
+        const row = p.a.rows[start + k] || (p.a.rows[start + k] = { w: "", n: "1" });
+        if (cells[0] !== undefined) row.w = cells[0];
+        if (cells[1] !== undefined) row.n = cells[1];
+      });
+      renderRows(p);
+      focusCell(p, Math.min(start + lines.length, p.a.rows.length - 1), "w");
+    }
+
+    function update(p, full = true) {
+      const a = p.a, res = compute(a), text = t();
+      p.q(".in-width").classList.toggle("bad", !(a.width > 0));
+      p.q(".in-length").classList.toggle("bad", !(a.length > 0));
+      p.q(".area").textContent = a.width > 0 && a.length > 0 ? `${fmt(a.width * a.length, 2)} mm²` : "–";
+      // per-row thickness and input checks
+      [...p.q(".rows").children].forEach((tr, i) => {
+        const r = a.rows[i];
+        const w = num(r.w), n = r.n === "" ? 1 : num(r.n);
+        tr.querySelector(".w").classList.toggle("bad", r.w !== "" && !(w > 0));
+        tr.querySelector(".n").classList.toggle("bad", !(n > 0));
+        tr.querySelector(".calc").textContent = w > 0 && res.okDims && density() > 0 ? fmt(thicknessUm(w, a), 2) : "";
+      });
+      p.q(".visual").innerHTML = stripSvg(a, res);
+      const box = p.q(".result");
+      if (!res.okDims) { box.innerHTML = `<p class="empty-note">${text.badDims}</p>`; return; }
+      if (!res.avg) { box.innerHTML = `<p class="empty-note">${text.empty}</p>`; return; }
+      box.innerHTML = `
+        <div class="stat main"><div><div class="stat-label">${text.avgThk} · ${text.axis(a.name)}</div><div class="stat-value">${fmt(res.um, 2)} µm</div></div>
+          <span class="alt">${fmt(res.mil, 3)} mil</span><span class="alt">${fmt(res.oz, 3)} oz/ft²</span></div>
+        <div class="stat"><div class="stat-value">${fmt(res.avg, 4)} g</div><div class="stat-label">${text.avgWeight}</div></div>
+        <div class="stat"><div class="stat-value">${fmtN(res.count)} ${text.pcs}</div><div class="stat-label">${text.totalCount}</div></div>
+`;
+    }
+
+    function applyText() {
+      const text = t();
+      document.documentElement.lang = language === "zh" ? "zh-CN" : "th";
+      document.querySelectorAll("[data-i18n]").forEach((el) => {
+        const v = text[el.dataset.i18n];
+        if (typeof v === "string") el.textContent = v;
+      });
+      $("language-toggle").textContent = text.button;
+      panels.forEach((p) => {
+        p.q(".axis-badge").textContent = p.a.name;
+        p.q(".axis-title").textContent = text.axis(p.a.name);
+        p.q(".reset-std").textContent = text.resetStd;
+        p.q(".lbl-width").textContent = text.width;
+        p.q(".lbl-length").textContent = text.length;
+        p.q(".lbl-area").textContent = text.area;
+        p.q(".hint-width").textContent = text.std(STD.width);
+        p.q(".hint-length").textContent = text.std(STD.length);
+        p.q(".th-weight").textContent = text.weight;
+        p.q(".th-count").textContent = text.count;
+        p.q(".th-thk").textContent = text.thk;
+        p.q(".add-row").textContent = text.addRow;
+        p.q(".tip").textContent = text.tip;
+        p.q(".rows").querySelectorAll(".del").forEach((b) => { b.title = text.remove; b.setAttribute("aria-label", text.remove); });
+        update(p);
+      });
+    }
+
+    $("density").addEventListener("input", () => panels.forEach((p) => update(p)));
+
+    $("clear-all").addEventListener("click", () => {
+      if (!window.confirm(t().confirmClearAll)) return;
+      axes.forEach((a) => { a.rows = [{ w: "", n: "1" }]; });
+      panels.forEach((p) => renderRows(p));
+    });
+
+    $("copy").addEventListener("click", async () => {
+      const text = t();
+      const lines = [text.csvHead.join("\t")];
+      axes.forEach((a) => {
+        const r = compute(a);
+        lines.push([a.name, a.width, a.length, r.count || 0, r.avg ? r.avg.toFixed(4) : "", r.um ? r.um.toFixed(2) : "", r.mil ? r.mil.toFixed(3) : "", r.oz ? r.oz.toFixed(3) : ""].join("\t"));
+      });
+      const tsv = lines.join("\n");
+      let ok = false;
+      try { await navigator.clipboard.writeText(tsv); ok = true; } catch (error) {
+        const area = document.createElement("textarea");
+        area.value = tsv; area.style.position = "fixed"; area.style.opacity = "0";
+        document.body.append(area); area.select();
+        try { ok = document.execCommand("copy"); } catch (e) { ok = false; }
+        area.remove();
+      }
+      const label = $("copy-label");
+      label.textContent = ok ? text.copied : text.copyFail;
+      setTimeout(() => { label.textContent = t().copy; }, 1800);
+    });
+
+    $("language-toggle").addEventListener("click", () => {
+      language = language === "th" ? "zh" : "th";
+      try { localStorage.setItem("pcblab-language", language); } catch (error) { /* not remembered */ }
+      applyText();
+    });
+
+    buildPanels();
+  </script>
+</body>
+</html>
