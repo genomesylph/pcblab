@@ -77,6 +77,7 @@
     .tdr .ab { stroke: #16a34a; stroke-width: 3; stroke-linecap: round; }
     .tdr .xx { stroke: #2563eb; stroke-width: 3; stroke-linecap: round; }
     .tdr .nm { font-size: 17px; font-weight: 700; font-style: italic; }
+    .tdr .nm.se { font-size: 15px; font-style: normal; }
     .tdr .vl { font-size: 14px; font-weight: 700; }
     .tdr .g { fill: #15803d; } .tdr .bl { fill: #1d4ed8; }
     .tdr .pc { font-size: 12px; font-weight: 700; fill: #1d4ed8; }
@@ -297,30 +298,28 @@
       for (let xx = A; xx <= B; xx += 5) plateau += ` L${xx} ${yAt(xx).toFixed(1)}`;
       const trace = `M48 ${Y0} L92 ${Y0} C102 ${Y0} 104 40 116 40 C128 40 132 ${YP - 6} ${A} ${yAt(A).toFixed(1)}${plateau}
         C${B + 14} ${yAt(B) - 4} ${B + 14} 34 ${B + 30} 34 C${B + 46} 34 ${B + 48} ${Y0 - 6} ${B + 64} ${Y0 - 4} L${W - 20} ${Y0 - 4}`;
-      let fill = `M${X1} ${AX}`;
-      for (let xx = X1; xx <= X2; xx += 4) fill += ` L${xx.toFixed(1)} ${yAt(xx).toFixed(1)}`;
-      fill += ` L${X2} ${yAt(X2).toFixed(1)} L${X2} ${AX} Z`;
-      const vline = (xx, cls) => `<line x1="${xx.toFixed(1)}" y1="${AX}" x2="${xx.toFixed(1)}" y2="${yAt(xx).toFixed(1)}" class="${cls}"/>`;
+      const fill = `M${X1} ${AX} L${X1} 18 L${X2} 18 L${X2} ${AX} Z`;
+      const vline = (xx, cls) => `<line x1="${xx.toFixed(1)}" y1="${AX}" x2="${xx.toFixed(1)}" y2="18" class="${cls}"/>`;
       const lab = (xx, name, sub, val, cls) => `<text x="${xx.toFixed(1)}" y="${AX + 20}" text-anchor="middle" class="nm ${cls}">${name}${sub ? `<tspan dy="4" font-size="11">${sub}</tspan>` : ""}</text>
         <text x="${xx.toFixed(1)}" y="${AX + 38}" text-anchor="middle" class="vl ${cls}">${esc(fmt(val))}</text>`;
-      const pct = (xx, p) => `<text x="${xx.toFixed(1)}" y="${(yAt(xx) - 10).toFixed(1)}" text-anchor="middle" class="pc">${esc(fmt(p, 2))}%</text>`;
+      const pct = (xx, p) => `<text x="${xx.toFixed(1)}" y="13" text-anchor="middle" class="pc">${esc(fmt(p, 2))}%</text>`;
       const close = Math.abs(X2 - X1) < 34;   // keep the two blue labels apart when the window is narrow
       const lx1 = close ? X1 - 10 : X1, lx2 = close ? X2 + 10 : X2;
       return `<div class="tdr"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="TDR">
         <defs>
-          <linearGradient id="${id}w" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#60a5fa" stop-opacity=".35"/><stop offset="1" stop-color="#60a5fa" stop-opacity=".05"/></linearGradient>
+          <linearGradient id="${id}w" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#60a5fa" stop-opacity=".08"/><stop offset="1" stop-color="#60a5fa" stop-opacity=".28"/></linearGradient>
           <filter id="${id}g" x="-5%" y="-20%" width="110%" height="140%"><feGaussianBlur stdDeviation="2.2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
         </defs>
-        <rect x="40" y="16" width="${W - 56}" height="${AX - 16}" rx="6" fill="#f8fbfe"/>
+        <rect x="40" y="18" width="${W - 56}" height="${AX - 18}" rx="6" fill="#f8fbfe"/>
         ${[50, 85, 120, 155].map((y) => `<line x1="40" y1="${y}" x2="${W - 16}" y2="${y}" stroke="#e3ecf5"/>`).join("")}
         <path d="${fill}" fill="url(#${id}w)"/>
         ${vline(A, "ab")}${vline(B, "ab")}${vline(X1, "xx")}${vline(X2, "xx")}
         <path d="${trace}" fill="none" stroke="#9f1239" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round" filter="url(#${id}g)"/>
         <line x1="40" y1="${AX}" x2="${W - 12}" y2="${AX}" stroke="#334155" stroke-width="1.6"/>
-        <line x1="40" y1="12" x2="40" y2="${AX + 4}" stroke="#334155" stroke-width="1.6"/>
-        <text x="46" y="28" class="ax">Z (Ω)</text><text x="${W - 14}" y="${AX - 8}" text-anchor="end" class="ax">${esc(x.tdrAxis)}</text>
+        <line x1="40" y1="18" x2="40" y2="${AX + 4}" stroke="#334155" stroke-width="1.6"/>
+        <text x="46" y="32" class="ax">Z (Ω)</text><text x="${W - 14}" y="${AX - 8}" text-anchor="end" class="ax">${esc(x.tdrAxis)}</text>
         ${pct(X1, c.pa)}${pct(X2, c.pb)}
-        ${lab(A, "a", "", c.a, "g")}${lab(B, "b", "", c.b, "g")}${lab(lx1, "x", "1", c.s, "bl")}${lab(lx2, "x", "2", c.e, "bl")}
+        ${lab(A, "Start", "", c.a, "g se")}${lab(B, "End", "", c.b, "g se")}${lab(lx1, "x", "1", c.s, "bl")}${lab(lx2, "x", "2", c.e, "bl")}
       </svg></div>`;
     }
 
